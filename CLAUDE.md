@@ -14,10 +14,11 @@ lib/
 ├── logic/                 # app-wide cubits/blocs used by many features (e.g. lang_cubit)
 ├── shared/
 │   ├── utils/             # DioHelper, PersistData, AppRouter, DepInj, NotificationServices, localization,
-│   │                      # functions.dart (pickGalleryImage, showToast)
+│   │                      # functions.dart (pickGalleryImage, showToast, showErrorToast),
+│   │                      # errors.dart (ApiException, sendRequest), validators.dart (Validators, normalizePhone)
 │   └── widgets/           # widgets used by several features (GradientButton, AppTextField,
-│                          # LabeledTextField, FieldLabel, LanguageMenuButton, GridBackground,
-│                          # FadeSlideIn, StatusMessage, Pulsing, CameraCircleButton, CameraMessage,
+│                          # LabeledTextField, PasswordField, FieldLabel, LanguageMenuButton, GridBackground,
+│                          # TopGlow, FadeSlideIn, StatusMessage, Pulsing, CameraCircleButton, CameraMessage,
 │                          # DiscountSelector, PageHeader, ConfirmDialog)
 └── features/
     └── <feature>/
@@ -47,9 +48,12 @@ Do not create other folders inside a feature (no `domain`, `presentation`, `data
 - A widget needed by a second feature moves to `lib/shared/widgets/`; features don't import each other's widgets.
 - Empty folders keep a `.gitkeep` so git tracks them; delete it when adding the first real file.
 
-Current features: `auth` (token refresh in `model/auth_repository.dart`), `login` (UI only, route `/login`),
-`confirm_number` (UI only, route `/confirm-number`, phone number passed as the route argument),
-`become_partner` (UI only, route `/become-partner`, partner request form),
+Current features: `auth` (model only: `AuthApi` and `AuthRepository` for every account call, used by the
+login, register and confirm_email cubits), `login` (route `/login`: email + password, "Remember me", `LoginCubit`),
+`register` (route `/register`: creates the account, `RegisterCubit`),
+`confirm_email` (route `/confirm-email`, argument `(email: ..., challengeId: ...)`: the 6-digit code the
+API emailed, `ConfirmEmailCubit`),
+`become_partner` (UI only, route `/become-partner`: the business application form, not opened yet; see Auth),
 `navigation` (route `/home`: the bottom nav bar and its tabs, selected tab in `NavigationCubit`),
 `home` (the first tab: the partner's discounted products, `HomeCubit`; fake data in `HomeRepository`),
 `add_product` (route `/add-product`: camera or gallery photo + product form),
@@ -62,10 +66,39 @@ fake data in `HistoryRepository`), `scanner` (the third tab: scan a member's QR 
 scanned card and the offer to apply, `MemberValidationCubit`; fake data in `MemberValidationRepository`),
 `splash`.
 
-Flow: splash → login → confirm_number → home. For now "Activate my account" skips confirm_number and
-opens `/home` directly (`pushNamedAndRemoveUntil`, so back doesn't return to login); the login cubit
-should open confirm_number after the API call, passing the phone number.
-The "Become a Partner" link on the login card opens become_partner.
+Flow: splash → `/home` when a remembered session is saved, else login. Login → home. The login's
+"Become a Partner" link → register → confirm_email → home. Screens that open home use
+`pushNamedAndRemoveUntil`, so back doesn't return to the forms.
+
+## Auth (API)
+
+- Backend: the Laravel `discount-api` project (`php artisan serve --host=127.0.0.1 --port=8000`, docs at
+  `http://127.0.0.1:8000/docs/api`). `Endpoints.baseUrl` is `http://10.0.2.2:8000/api/v1/` on the
+  Android emulator (its way to the computer's 127.0.0.1) and `http://127.0.0.1:8000/api/v1/` elsewhere.
+  On a phone: `flutter run --dart-define=API_BASE_URL=http://<computer IP>:8000/api/v1/` and serve
+  with `--host=0.0.0.0`.
+- Register: `POST auth/register-store` (first_name, last_name, phone, email, password,
+  password_confirmation, locale) returns a `challenge_id`; the API emails a 6-digit code (locally
+  in Mailpit, `http://127.0.0.1:8026`). `POST auth/verify` with the code returns the token; until then
+  login answers "Invalid credentials". `POST auth/registration-code` sends a new code (the confirm
+  screen allows it every 60 s). Register replaces itself with confirm_email, because the account
+  exists once it's sent.
+- Login: `POST auth/login` (email, password, device_name) returns a Sanctum token (30 days, no refresh
+  call: `AuthRepository.refreshToken` is never used). `PersistData.saveSession` stores it; without
+  "Remember me" `PersistData.restoreSession` forgets it at the next start. Log out clears it and
+  revokes it on the server in the background (`AuthRepository.logout`).
+- Errors: `sendRequest` (`errors.dart`) turns any non-2xx answer or network failure into an
+  `ApiException` (type + the server's field errors); cubits emit it in their failure state and
+  screens show it with `showErrorToast`. DioHelper sends `Accept-Language` (the app language, set by
+  `LangCubit`), so the server's validation messages are already translated and shown as they are;
+  technical ones (5xx, timeouts, 429...) use the app's `error_*` texts. Forms check the API's rules
+  first (`Validators`) and show the server's field errors under the matching field until it's edited.
+- After the email is confirmed, the API expects the store onboarding (`GET store/onboarding`): "Open
+  my own store" submits `POST store/applications` (company_name, business_category_id, branch_count,
+  address, terms_accepted), which is what the become_partner form is for. Not built yet.
+- Known gap: an account that leaves before confirming its email can't log in, and registering again
+  says it already exists; the app has no way yet to ask for a new code from the login.
+- "Forgot password?" and "Continue with Google" show "coming soon" (the API has forgot-password, not Google).
 
 Nav bar tabs are the `NavTab` enum (`core/constant/enums.dart`): home, history, scanner, profile.
 `NavigationScreen` keeps them in an `IndexedStack` (in `NavTab` order) so tabs keep their state.
@@ -117,7 +150,8 @@ that belong to one screen visit.
   placeholders in `Pulsing`; empty and error states use `StatusMessage`.
 - Colors come from `AppColors`, image paths from `AppImages`. Don't hardcode them in widgets.
 - User-visible text: `AppLocalization.translateKey(context, 'key')`, with the key in en/ar/fr json.
-- HTTP: `DioHelper` (adds the auth token and refreshes it). Local storage: `PersistData` (flutter_secure_storage).
+- HTTP: `DioHelper` (adds the saved token, except on the public auth calls in `Endpoints.public`),
+  wrapped by `sendRequest` in repositories. Local storage: `PersistData` (flutter_secure_storage).
 - Navigation: named routes, e.g. `Navigator.pushNamed(context, Routes.home)`.
 - Toasts: toastification. Showcase hints: showcaseview 4.x (`ShowCaseWidget`).
 
@@ -130,8 +164,15 @@ flutter analyze
 flutter test
 ```
 
+The lockfile needs Flutter 3.38.4 or newer.
+
 Widget tests that load translations must call `setUp(rootBundle.clear)`: a file load cached by an
 earlier test never completes in the next test.
+Tests never call the API: `test/helpers/fake_auth_api.dart` has `FakeAuthApi` (set `answers`, read
+`sent`) and `useFakeAuthApi()`, which the routes of login, register and confirm_email need (they read
+`AuthRepository` from `DepInj`). `test/helpers/test_app.dart` has `testApp(route)` (French, no splash,
+`/home` stubbed) and `waitForToasts`. Tests that save or read the session call
+`FlutterSecureStorage.setMockInitialValues`.
 Widget tests that show `CameraArea` must mock the `plugins.flutter.io/camera` channel (see
 `add_product_test.dart`); otherwise the camera never answers, its spinner never stops and
 `pumpAndSettle` times out.
@@ -148,18 +189,15 @@ adb shell am start -n com.example.discount_shop/.MainActivity --es route /login
   `flutter_native_splash:` in `pubspec.yaml`. Android 12+ uses the transparent
   `assets/native_splash/blank.png` so the default launcher icon isn't shown.
 - Then the Flutter `SplashScreen` (`features/splash`) shows the logo; it sets blue status and navigation bars.
-  After `SplashScreen.duration` (4 s) it replaces itself with `/login` (`pushReplacementNamed`).
+  After `SplashScreen.duration` (4 s) it replaces itself with `/home` when a remembered session is
+  saved, else with `/login` (`pushReplacementNamed`).
 
 ## Status / known issues
 
 - Firebase is not configured yet, so every Firebase line in `main.dart` is commented out
   (marked `// Firebase`). Run `flutterfire configure`, then uncomment all of them together.
   Calling `NotificationServices` without `Firebase.initializeApp` crashes with `[core/no-app]`.
-- Splash, login and confirm_number screens are UI only: the splash always goes to login on a timer
-  (no auth check yet), and no button or field is connected to a cubit (their `logic` and `model` folders are empty).
-  `OtpInput` already exposes `onCompleted(code)` and `ResendCodeRow` exposes `onResend` for the cubit.
-  The Confirm button appears once all 4 digits are typed; its `onPressed` and the partner form's
-  "Send my request" are empty TODOs waiting for their cubits.
+- The partner form's "Send my request" (become_partner) is an empty TODO waiting for the store onboarding.
 - Products are fake (`HomeRepository`), and products added in the app are lost on restart.
   The "+" button after the quick tags does nothing yet.
 - Transactions are fake (`HistoryRepository`); deleting only changes the list in memory.
@@ -177,10 +215,9 @@ adb shell am start -n com.example.discount_shop/.MainActivity --es route /login
   camera area says so and the gallery button still works. The Android emulator's camera shows a
   virtual room.
 - Store details, branch and discounts are fake and only kept in memory (`ProfileRepository`,
-  `DiscountsRepository`); log out doesn't clear any token yet. Appearance only shows "Light":
+  `DiscountsRepository`). Appearance only shows "Light":
   dark mode isn't built, tapping it shows "coming soon".
 - Widget tests that show the profile must call `PackageInfo.setMockInitialValues` and
   `FlutterSecureStorage.setMockInitialValues` (see `profile_test.dart`).
-- `Endpoints.baseUrl` is a placeholder.
 - Pinned packages: `equatable` 2.x (required by toastification), `showcaseview` 4.x (`ShowCaseWidget` is deprecated in 5.x).
 - `lib/shared/utils/localization/app_ localization.dart` has a space in its file name.

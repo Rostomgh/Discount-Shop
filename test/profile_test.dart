@@ -10,6 +10,7 @@ import 'package:discount_shop/features/profile/widget/logout_button.dart';
 import 'package:discount_shop/logic/lang_cubit/lang_cubit.dart';
 import 'package:discount_shop/shared/utils/app_router.dart';
 import 'package:discount_shop/shared/utils/localization/app_ localization.dart';
+import 'package:discount_shop/shared/utils/persist_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,6 +19,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:toastification/toastification.dart';
+
+import 'helpers/fake_auth_api.dart';
 
 class _Cubits {
   final lang = LangCubit()..changeLang(const Locale('fr'));
@@ -272,8 +275,17 @@ void main() {
     await _waitForToasts(tester);
   });
 
-  testWidgets('log out asks first, then opens the login', (tester) async {
+  testWidgets('log out asks first, forgets the session, opens the login', (
+    tester,
+  ) async {
     addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({
+      'x-auth-token': '9|tok',
+      'remember-me': 'true',
+      'locale': 'fr',
+    });
+    final api = useFakeAuthApi()
+      ..answers['logout'] = apiResponse(200, {'message': 'Déconnecté.'});
     final cubits = _Cubits();
     await tester.pumpWidget(_app(cubits));
     await _load(tester);
@@ -288,5 +300,8 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(cubits.profile.state, const ProfileState.initial());
     expect(cubits.navigation.state.tab, NavTab.home);
+    expect(await PersistData.getAccessToken(), isNull);
+    expect(await PersistData.readData('locale'), 'fr');
+    expect(api.sent('logout'), '9|tok');
   });
 }

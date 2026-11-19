@@ -10,18 +10,27 @@ class AppTextField extends StatelessWidget {
     this.hint,
     this.controller,
     this.obscureText = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textCapitalization = TextCapitalization.none,
     this.keyboardType,
     this.textInputAction,
     this.autofillHints,
     this.inputFormatters,
     this.textDirection,
     this.validator,
+    this.errorText,
+    this.onChanged,
+    this.onFieldSubmitted,
     this.suffix,
   });
 
   final String? hint;
   final TextEditingController? controller;
   final bool obscureText;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextCapitalization textCapitalization;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
@@ -33,6 +42,12 @@ class AppTextField extends StatelessWidget {
 
   /// Used when the field is inside a [Form].
   final FormFieldValidator<String>? validator;
+
+  /// An error to show whatever the [validator] says, e.g. one sent by the
+  /// server. Set it back to null once the partner edits the field.
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onFieldSubmitted;
   final Widget? suffix;
 
   @override
@@ -42,7 +57,13 @@ class AppTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       validator: validator,
+      forceErrorText: errorText,
+      onChanged: onChanged,
+      onFieldSubmitted: onFieldSubmitted,
       obscureText: obscureText,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      textCapitalization: textCapitalization,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       autofillHints: autofillHints,
@@ -69,6 +90,8 @@ class AppTextField extends StatelessWidget {
         errorBorder: _border(AppColors.error),
         focusedErrorBorder: _border(AppColors.error),
         errorStyle: TextStyle(color: AppColors.error, fontSize: 12.sp),
+        // Long messages (some come from the server) wrap instead of being cut.
+        errorMaxLines: 3,
       ),
     );
   }

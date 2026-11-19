@@ -4,17 +4,19 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 
-class RememberMeRow extends StatefulWidget {
-  const RememberMeRow({super.key, this.onForgotPassword});
+/// "Remember me" (stay signed in after the app is closed) and
+/// "Forgot password?".
+class RememberMeRow extends StatelessWidget {
+  const RememberMeRow({
+    super.key,
+    required this.remember,
+    required this.onRememberChanged,
+    this.onForgotPassword,
+  });
 
+  final bool remember;
+  final ValueChanged<bool> onRememberChanged;
   final VoidCallback? onForgotPassword;
-
-  @override
-  State<RememberMeRow> createState() => _RememberMeRowState();
-}
-
-class _RememberMeRowState extends State<RememberMeRow> {
-  bool _remember = false;
 
   @override
   Widget build(BuildContext context) {
@@ -24,30 +26,33 @@ class _RememberMeRowState extends State<RememberMeRow> {
         // Both sides are Flexible so long translations get "..." instead
         // of overflowing.
         Flexible(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _remember = !_remember),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _CheckBox(checked: _remember),
-                SizedBox(width: 9.w),
-                Flexible(
-                  child: Text(
-                    AppLocalization.translateKey(context, 'remember_me'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.hint, fontSize: 14.sp),
+          child: Semantics(
+            checked: remember,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onRememberChanged(!remember),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _CheckBox(checked: remember),
+                  SizedBox(width: 9.w),
+                  Flexible(
+                    child: Text(
+                      AppLocalization.translateKey(context, 'remember_me'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.hint, fontSize: 14.sp),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         SizedBox(width: 8.w),
         Flexible(
           child: GestureDetector(
-            onTap: widget.onForgotPassword,
+            onTap: onForgotPassword,
             child: Text(
               AppLocalization.translateKey(context, 'forgot_password'),
               maxLines: 1,

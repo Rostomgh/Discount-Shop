@@ -140,6 +140,35 @@ class PersistData {
   static Future<void> clearAuthData() async {
     await _secureStorage.deleteAll();
   }
+
+  /// Saves the API token of the partner who just signed in. A session that
+  /// isn't remembered ends at the next app start (see [restoreSession]).
+  static Future<void> saveSession(String token, {required bool remember}) async {
+    await _secureStorage.write(key: 'x-auth-token', value: token);
+    await _secureStorage.write(key: 'remember-me', value: '$remember');
+  }
+
+  /// True when a remembered session is saved. Called at app start, so it
+  /// also forgets a session that wasn't remembered.
+  static Future<bool> restoreSession() async {
+    if (await getAccessToken() == null) return false;
+    if (await _secureStorage.read(key: 'remember-me') == 'true') return true;
+    await clearSession();
+    return false;
+  }
+
+  /// Forgets the session (log out) but keeps app settings like the language.
+  static Future<void> clearSession() async {
+    for (final key in const [
+      'x-auth-token',
+      'refresh-token',
+      'token-expiry',
+      'id',
+      'remember-me',
+    ]) {
+      await _secureStorage.delete(key: key);
+    }
+  }
   //
 
   static Future<String?> get id async => await getId();

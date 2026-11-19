@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constant/theme/colors.dart';
 
 /// One square of the code input; shows a single digit.
 class OtpBox extends StatelessWidget {
-  const OtpBox({super.key, this.digit, this.isActive = false});
+  const OtpBox({
+    super.key,
+    required this.size,
+    this.digit,
+    this.isActive = false,
+  });
 
+  /// Width and height, already scaled to the screen.
+  final double size;
   final String? digit;
 
   /// True for the box the next digit will go into.
@@ -18,12 +24,12 @@ class OtpBox extends StatelessWidget {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
-      width: 74.w,
-      height: 74.w,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: highlighted ? AppColors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(size * 0.22),
         border: Border.all(
           color: isActive ? AppColors.primary : AppColors.boxBorder,
           width: isActive ? 1.5 : 1,
@@ -33,7 +39,7 @@ class OtpBox extends StatelessWidget {
         digit ?? '',
         style: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 28.sp,
+          fontSize: size * 0.38,
           fontWeight: FontWeight.w700,
         ),
       ),

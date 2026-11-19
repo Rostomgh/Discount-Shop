@@ -6,8 +6,8 @@ import '../../../core/constant/images.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 
-class ConfirmNumberHeader extends StatelessWidget {
-  const ConfirmNumberHeader({super.key});
+class ConfirmEmailHeader extends StatelessWidget {
+  const ConfirmEmailHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +17,7 @@ class ConfirmNumberHeader extends StatelessWidget {
         SvgPicture.asset(AppImages.logoBlue, width: 110.w, height: 115.w),
         SizedBox(height: 24.h),
         Text(
-          AppLocalization.translateKey(context, 'confirm_number_title'),
+          AppLocalization.translateKey(context, 'confirm_email_title'),
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.primary,

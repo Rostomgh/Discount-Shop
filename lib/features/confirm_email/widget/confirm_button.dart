@@ -5,9 +5,17 @@ import '../../../shared/widgets/gradient_button.dart';
 
 /// The "Confirm" button; it fades in once the whole code is typed.
 class ConfirmButton extends StatelessWidget {
-  const ConfirmButton({super.key, required this.visible, this.onPressed});
+  const ConfirmButton({
+    super.key,
+    required this.visible,
+    this.isLoading = false,
+    this.onPressed,
+  });
 
   final bool visible;
+
+  /// True while the code is being checked.
+  final bool isLoading;
   final VoidCallback? onPressed;
 
   @override
@@ -27,6 +35,7 @@ class ConfirmButton extends StatelessWidget {
       child: visible
           ? GradientButton(
               text: AppLocalization.translateKey(context, 'confirm'),
+              isLoading: isLoading,
               onPressed: onPressed,
             )
           : const SizedBox.shrink(),

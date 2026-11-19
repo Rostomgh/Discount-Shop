@@ -5,7 +5,8 @@ import '../../../core/constant/routes.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 
-/// "Not a partner yet? Become a Partner", opens the partner request form.
+/// "Not a partner yet? Become a Partner", opens the account registration
+/// (the first step; the store's details come after the email is confirmed).
 class BecomePartnerLink extends StatelessWidget {
   const BecomePartnerLink({super.key});
 
@@ -22,7 +23,7 @@ class BecomePartnerLink extends StatelessWidget {
           style: TextStyle(color: AppColors.textSecondary, fontSize: 14.sp),
         ),
         GestureDetector(
-          onTap: () => Navigator.pushNamed(context, Routes.becomePartner),
+          onTap: () => Navigator.pushNamed(context, Routes.register),
           child: Text(
             AppLocalization.translateKey(context, 'become_partner'),
             style: TextStyle(

@@ -1,0 +1,84 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+
+import '../../core/constant/constant.dart';
+
+/// Turns what the partner typed into the form the API expects:
+/// "0555 12 34 56" becomes "0555123456" and "00213..." becomes "+213...".
+/// Arabic-Indic digits become 0-9; spaces, dots, dashes, brackets and
+/// invisible direction marks (copied with numbers from Arabic text) are
+/// removed.
+String normalizePhone(String phone) {
+  final buffer = StringBuffer();
+  for (final unit in phone.codeUnits) {
+    final char = String.fromCharCode(unit);
+    if (unit >= 0x0660 && unit <= 0x0669) {
+      // Arabic-Indic digits.
+      buffer.writeCharCode(0x30 + unit - 0x0660);
+    } else if (unit >= 0x06F0 && unit <= 0x06F9) {
+      // Eastern Arabic-Indic (Persian) digits.
+      buffer.writeCharCode(0x30 + unit - 0x06F0);
+    } else if (char.trim().isNotEmpty &&
+        !'.-()'.contains(char) &&
+        !_isDirectionMark(unit)) {
+      buffer.writeCharCode(unit);
+    }
+  }
+  final cleaned = buffer.toString();
+  return cleaned.startsWith('00') ? '+${cleaned.substring(2)}' : cleaned;
+}
+
+/// Left-to-right/right-to-left marks and the isolates (U+2066 to U+2069).
+bool _isDirectionMark(int unit) =>
+    unit == 0x200E || unit == 0x200F || (unit >= 0x2066 && unit <= 0x2069);
+
+/// Form field checks that follow the API's rules, so most mistakes are
+/// caught before anything is sent. [t] translates a text key.
+class Validators {
+  const Validators(this.t);
+
+  final String Function(String key) t;
+
+  String? required(String? value) =>
+      (value ?? '').trim().isEmpty ? t('field_required') : null;
+
+  String? email(String? value) {
+    final email = (value ?? '').trim();
+    if (email.isEmpty) return t('field_required');
+    if (email.length > AppConstants.emailMaxLength ||
+        !AppConstants.emailPattern.hasMatch(email)) {
+      return t('invalid_email');
+    }
+    return null;
+  }
+
+  String? phone(String? value) {
+    final phone = normalizePhone(value ?? '');
+    if (phone.isEmpty) return t('field_required');
+    return AppConstants.phonePattern.hasMatch(phone)
+        ? null
+        : t('invalid_phone');
+  }
+
+  /// A password the partner is choosing.
+  String? newPassword(String? value) {
+    final password = value ?? '';
+    if (password.isEmpty) return t('field_required');
+    if (password.runes.length < AppConstants.passwordMinLength) {
+      return t('password_too_short');
+    }
+    if (utf8.encode(password).length > AppConstants.passwordMaxBytes) {
+      return t('password_too_long');
+    }
+    return null;
+  }
+
+  /// The password typed a second time; [password] reads the first one.
+  FormFieldValidator<String> samePassword(String Function() password) {
+    return (value) {
+      if ((value ?? '').isEmpty) return t('field_required');
+      return value == password() ? null : t('passwords_dont_match');
+    };
+  }
+}

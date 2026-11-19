@@ -5,9 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/top_glow.dart';
 import '../widget/partner_form.dart';
 import '../widget/terms_notice.dart';
-import '../widget/top_glow.dart';
 
 class BecomePartnerScreen extends StatelessWidget {
   const BecomePartnerScreen({super.key});

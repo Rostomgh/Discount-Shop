@@ -27,6 +27,10 @@ export 'package:dio/dio.dart';
 class DioHelper {
   static late Dio dio;
 
+  /// The app language, sent as Accept-Language so the API answers in it,
+  /// error messages included. Kept up to date by LangCubit.
+  static String language = 'en';
+
   /// This method is used to initialize the Dio package
   /// [init] is used to initialize the Dio package
   /// [dio] is the instance of the Dio package
@@ -46,9 +50,12 @@ class DioHelper {
         connectTimeout: const Duration(seconds: 15), // Quick fail if offline
         receiveTimeout: const Duration(minutes: 2), // Give slow APIs more time
         receiveDataWhenStatusError: true,
+        // Every status comes back as a response; sendRequest (errors.dart)
+        // turns the non-2xx ones into an ApiException.
         validateStatus: (_) => true,
         contentType: Headers.jsonContentType,
         responseType: ResponseType.json,
+        headers: {'Accept': 'application/json'},
       ),
     );
 
@@ -58,8 +65,12 @@ class DioHelper {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          if (options.path.contains(Endpoints.login) ||
-              options.path.contains(Endpoints.refresh)) {
+          options.headers['Accept-Language'] = language;
+
+          // Register, verify and login happen before there is a session, and
+          // a call given its own token (log out) must keep it.
+          if (Endpoints.public.any(options.path.endsWith) ||
+              options.headers.containsKey('Authorization')) {
             return handler.next(options);
           }
 
@@ -154,15 +165,13 @@ class DioHelper {
     Map<String, dynamic>? query,
     String? token,
   }) async {
-    return await dio.get(url,
-        queryParameters: query,
-        options: Options(
-          headers: {
-            'Authorization': "Bearer $token",
-            "Content-Type": "application/json",
-          },
-        ));
+    return await dio.get(url, queryParameters: query, options: _options(token));
   }
+
+  /// Without a [token], the interceptor adds the saved one (if any).
+  static Options _options(String? token) => Options(
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      );
 
   /// [postData] is used to post data to the API
   /// [url] is the endpoint of the API
@@ -189,14 +198,7 @@ class DioHelper {
     String? token,
   }) async {
     return await dio.post(url,
-        queryParameters: query,
-        data: data,
-        options: Options(
-          headers: {
-            'Authorization': "Bearer $token",
-            "Content-Type": "application/json",
-          },
-        ));
+        queryParameters: query, data: data, options: _options(token));
   }
 
   /// [putData] is used to put data to the API
@@ -225,14 +227,7 @@ class DioHelper {
     String? token,
   }) async {
     return await dio.put(url,
-        queryParameters: query,
-        data: data,
-        options: Options(
-          headers: {
-            'Authorization': "Bearer $token",
-            "Content-Type": "application/json",
-          },
-        ));
+        queryParameters: query, data: data, options: _options(token));
   }
 
   /// [deleteData] is used to delete data from the API
@@ -256,18 +251,8 @@ class DioHelper {
     Map<String, dynamic>? data,
     String? token,
   }) async {
-    return await dio.delete(
-      url,
-      queryParameters: query,
-      data: data,
-      options: Options(
-        headers: {
-          'Authorization': "Bearer $token",
-          "Content-Type": "application/json",
-          "Accept-Language": "EN",
-        },
-      ),
-    );
+    return await dio.delete(url,
+        queryParameters: query, data: data, options: _options(token));
   }
 
   static Future<Response> patchData({
@@ -277,13 +262,6 @@ class DioHelper {
     String? token,
   }) async {
     return await dio.patch(url,
-        queryParameters: query,
-        data: data,
-        options: Options(
-          headers: {
-            'Authorization': "Bearer $token",
-            "Content-Type": "application/json",
-          },
-        ));
+        queryParameters: query, data: data, options: _options(token));
   }
 }

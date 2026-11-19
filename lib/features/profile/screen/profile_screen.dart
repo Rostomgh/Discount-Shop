@@ -7,9 +7,11 @@ import 'package:toastification/toastification.dart';
 import '../../../core/constant/enums.dart';
 import '../../../core/constant/routes.dart';
 import '../../../core/constant/theme/colors.dart';
+import '../../../shared/utils/dep_inj.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../auth/model/auth_repository.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
 import '../../../shared/widgets/status_message.dart';
 import '../../discounts/logic/discounts_cubit.dart';
@@ -57,7 +59,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profile = context.read<ProfileCubit>();
     final discounts = context.read<DiscountsCubit>();
     final navigation = context.read<NavigationCubit>();
-    // TODO: clear the saved tokens (PersistData) once login uses the API.
+    // Forgets the token at once; the server is told in the background.
+    await DepInj.locator<AuthRepository>().logout();
+    if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, Routes.login, (_) => false);
     // The next partner to log in starts on the home tab with fresh data.
     profile.reset();

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constant/theme/colors.dart';
+import '../../core/constant/theme/colors.dart';
 
-/// Soft blue light in the top right corner of the screen.
+/// Soft blue light in the top right corner of the screen. Put it first in a
+/// full-screen [Stack].
 class TopGlow extends StatelessWidget {
   const TopGlow({super.key});
 
