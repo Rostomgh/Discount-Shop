@@ -78,8 +78,11 @@ class DioHelper {
           final refreshToken = await PersistData.getRefreshToken();
           var accessToken = await PersistData.getAccessToken();
 
-          final isTokenExpired = expiryDate != null &&
-              DateTime.now().add(const Duration(seconds: 5)).isAfter(expiryDate);
+          final isTokenExpired =
+              expiryDate != null &&
+              DateTime.now()
+                  .add(const Duration(seconds: 5))
+                  .isAfter(expiryDate);
 
           if (isTokenExpired && refreshToken != null) {
             if (isRefreshing) {
@@ -96,10 +99,12 @@ class DioHelper {
               } catch (err) {
                 debugPrint("❌ Refresh token error (onRequest): $err");
                 await PersistData.clearAuthData();
-                return handler.reject(DioException(
-                  requestOptions: options,
-                  error: "Session expired - please login again",
-                ));
+                return handler.reject(
+                  DioException(
+                    requestOptions: options,
+                    error: "Session expired - please login again",
+                  ),
+                );
               } finally {
                 isRefreshing = false;
                 refreshCompleter?.complete();
@@ -123,8 +128,9 @@ class DioHelper {
 
             if (refreshToken != null) {
               try {
-                final newAccess =
-                    await AuthRepository.refreshToken(refreshToken);
+                final newAccess = await AuthRepository.refreshToken(
+                  refreshToken,
+                );
 
                 final retryOptions = error.requestOptions
                   ..extra['retried'] = true;
@@ -169,9 +175,8 @@ class DioHelper {
   }
 
   /// Without a [token], the interceptor adds the saved one (if any).
-  static Options _options(String? token) => Options(
-        headers: {if (token != null) 'Authorization': 'Bearer $token'},
-      );
+  static Options _options(String? token) =>
+      Options(headers: {if (token != null) 'Authorization': 'Bearer $token'});
 
   /// [postData] is used to post data to the API
   /// [url] is the endpoint of the API
@@ -197,8 +202,22 @@ class DioHelper {
     required Map<String, dynamic> data,
     String? token,
   }) async {
-    return await dio.post(url,
-        queryParameters: query, data: data, options: _options(token));
+    return await dio.post(
+      url,
+      queryParameters: query,
+      data: data,
+      options: _options(token),
+    );
+  }
+
+  /// Sends [data] as multipart/form-data, e.g. a picture:
+  /// `FormData.fromMap({'image': await MultipartFile.fromFile(path)})`.
+  static Future<Response> postFormData({
+    required String url,
+    required FormData data,
+    String? token,
+  }) async {
+    return await dio.post(url, data: data, options: _options(token));
   }
 
   /// [putData] is used to put data to the API
@@ -226,8 +245,12 @@ class DioHelper {
     Map<String, dynamic>? data,
     String? token,
   }) async {
-    return await dio.put(url,
-        queryParameters: query, data: data, options: _options(token));
+    return await dio.put(
+      url,
+      queryParameters: query,
+      data: data,
+      options: _options(token),
+    );
   }
 
   /// [deleteData] is used to delete data from the API
@@ -251,8 +274,12 @@ class DioHelper {
     Map<String, dynamic>? data,
     String? token,
   }) async {
-    return await dio.delete(url,
-        queryParameters: query, data: data, options: _options(token));
+    return await dio.delete(
+      url,
+      queryParameters: query,
+      data: data,
+      options: _options(token),
+    );
   }
 
   static Future<Response> patchData({
@@ -261,7 +288,11 @@ class DioHelper {
     Map<String, dynamic>? data,
     String? token,
   }) async {
-    return await dio.patch(url,
-        queryParameters: query, data: data, options: _options(token));
+    return await dio.patch(
+      url,
+      queryParameters: query,
+      data: data,
+      options: _options(token),
+    );
   }
 }

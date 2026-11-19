@@ -2,166 +2,207 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constant/enums.dart';
 import '../../../core/constant/theme/colors.dart';
-import '../../../core/extensions/bidi.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../model/discount_model.dart';
+import 'discount_status_chip.dart';
+import 'discount_value_box.dart';
 
-/// One discount: its percentage, title, end date, an on/off switch and a
-/// delete button. Turned-off discounts are grayed.
+/// One discount: what it gives, its title and conditions, its status and
+/// dates, and a switch to pause it. Tapping it opens it for editing
+/// ([onTap]); [onCoupons] opens its coupon codes.
 class DiscountCard extends StatelessWidget {
   const DiscountCard({
     super.key,
     required this.discount,
-    this.onActiveChanged,
-    this.onDelete,
+    this.busy = false,
+    this.onPausedChanged,
+    this.onTap,
+    this.onCoupons,
   });
 
   final DiscountModel discount;
-  final ValueChanged<bool>? onActiveChanged;
-  final VoidCallback? onDelete;
 
-  String _endDate(BuildContext context) {
+  /// It is being paused or reactivated.
+  final bool busy;
+
+  /// Null hides the switch (the partner may not change discounts).
+  final ValueChanged<bool>? onPausedChanged;
+  final VoidCallback? onTap;
+  final VoidCallback? onCoupons;
+
+  String _dates(BuildContext context) {
     String t(String key) => AppLocalization.translateKey(context, key);
-    final end = discount.endDate;
-    if (end == null) return t('no_end_date');
-
-    final today = DateUtils.dateOnly(DateTime.now());
-    if (end.isBefore(today)) return t('discount_expired');
     final locale = Localizations.localeOf(context).languageCode;
-    final date = (DateFormat.MMMd(locale)..useNativeDigits = false).format(end);
-    return '${t('valid_until')} $date';
+    String date(DateTime d) =>
+        (DateFormat.yMMMd(locale)..useNativeDigits = false).format(d);
+
+    if (discount.isExpired) {
+      return '${t('discount_ended')} ${date(discount.endsAt)}';
+    }
+    if (!discount.hasStarted) {
+      return '${t('discount_starts')} ${date(discount.startsAt)}';
+    }
+    return '${t('valid_until')} ${date(discount.endsAt)}';
   }
 
   @override
   Widget build(BuildContext context) {
+    String t(String key) => AppLocalization.translateKey(context, key);
     const duration = Duration(milliseconds: 250);
-    final active = discount.active;
+    final status = discount.displayStatus;
+    final dimmed = !discount.isLive;
+    final reason = discount.reviewReason;
+    final showReason =
+        reason != null &&
+        reason.trim().isNotEmpty &&
+        (status == DiscountStatus.rejected ||
+            status == DiscountStatus.suspended);
+    // Reactivating needs an approved discount that isn't over.
+    final canSwitch =
+        !busy &&
+        !discount.isExpired &&
+        (discount.isApproved || !discount.isPaused);
 
-    return AnimatedContainer(
-      duration: duration,
-      padding: EdgeInsetsDirectional.fromSTEB(14.w, 14.h, 6.w, 14.h),
-      decoration: BoxDecoration(
-        color: AppColors.white,
+    return Material(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(18.r),
+      child: InkWell(
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: AppColors.divider),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: active ? 0.04 : 0.01),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+        onTap: onTap,
+        child: Ink(
+          padding: EdgeInsetsDirectional.fromSTEB(14.w, 14.h, 6.w, 12.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18.r),
+            border: Border.all(color: AppColors.divider),
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // The percentage, blue while the discount is on.
-          AnimatedContainer(
-            duration: duration,
-            width: 64.w,
-            height: 64.w,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: active
-                    ? const [AppColors.primaryLight, AppColors.primary]
-                    : const [AppColors.hint, AppColors.icon],
-              ),
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-            child: Text(
-              '-${discount.percent}%'.ltrIsolated,
-              style: TextStyle(
-                color: AppColors.white,
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          SizedBox(width: 14.w),
-          Expanded(
-            child: AnimatedOpacity(
-              duration: duration,
-              opacity: active ? 1 : 0.55,
-              child: Column(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    discount.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
+                  DiscountValueBox(discount: discount),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: AnimatedOpacity(
+                      duration: duration,
+                      opacity: dimmed ? 0.7 : 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            discount.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (discount.conditions.isNotEmpty) ...[
+                            SizedBox(height: 3.h),
+                            Text(
+                              discount.conditions,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                          ],
+                          SizedBox(height: 8.h),
+                          DiscountStatusChip(status: status),
+                        ],
+                      ),
                     ),
                   ),
-                  if (discount.description.isNotEmpty) ...[
-                    SizedBox(height: 3.h),
-                    Text(
-                      discount.description,
-                      maxLines: 2,
+                  if (onPausedChanged != null)
+                    SizedBox(
+                      width: 56.w,
+                      child: busy
+                          ? Padding(
+                              padding: EdgeInsets.all(14.w),
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : Switch(
+                              value: !discount.isPaused,
+                              onChanged: canSwitch
+                                  ? (on) => onPausedChanged!(!on)
+                                  : null,
+                              activeTrackColor: AppColors.primary,
+                              inactiveTrackColor: AppColors.divider,
+                              inactiveThumbColor: AppColors.white,
+                              trackOutlineColor: const WidgetStatePropertyAll(
+                                Colors.transparent,
+                              ),
+                            ),
+                    ),
+                ],
+              ),
+              if (showReason) ...[
+                SizedBox(height: 10.h),
+                Padding(
+                  padding: EdgeInsetsDirectional.only(end: 8.w),
+                  child: Text(
+                    '${t('review_reason')} $reason',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.error, fontSize: 13.sp),
+                  ),
+                ),
+              ],
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Icon(
+                    Icons.event_outlined,
+                    color: AppColors.textSecondary,
+                    size: 15.w,
+                  ),
+                  SizedBox(width: 5.w),
+                  Flexible(
+                    child: Text(
+                      _dates(context),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                         fontSize: 13.sp,
                       ),
                     ),
-                  ],
-                  SizedBox(height: 6.h),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.event_outlined,
-                        color: AppColors.textSecondary,
-                        size: 15.w,
+                  ),
+                  if (onCoupons != null) ...[
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: onCoupons,
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: AppColors.primary,
                       ),
-                      SizedBox(width: 5.w),
-                      Flexible(
-                        child: Text(
-                          _endDate(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13.sp,
-                          ),
+                      icon: Icon(
+                        Icons.confirmation_number_outlined,
+                        size: 18.w,
+                      ),
+                      label: Text(
+                        t('coupon_codes'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
-              ),
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Switch(
-                value: active,
-                onChanged: onActiveChanged,
-                activeTrackColor: AppColors.primary,
-                inactiveTrackColor: AppColors.divider,
-                inactiveThumbColor: AppColors.white,
-                trackOutlineColor: const WidgetStatePropertyAll(
-                  Colors.transparent,
-                ),
-              ),
-              IconButton(
-                tooltip: AppLocalization.translateKey(context, 'delete'),
-                onPressed: onDelete,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.delete_outline,
-                  color: AppColors.error,
-                  size: 22.w,
-                ),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

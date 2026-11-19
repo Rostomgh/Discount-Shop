@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constant/theme/colors.dart';
-import '../../../core/extensions/bidi.dart';
 
-/// Blue "-30%" pill.
+/// Blue pill with what a discount gives: "-30%", "2+1", "-500 DA"...
 class DiscountBadge extends StatelessWidget {
-  const DiscountBadge({super.key, required this.discount});
+  const DiscountBadge({super.key, required this.label});
 
-  final int discount;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: BoxConstraints(maxWidth: 96.w),
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -23,7 +23,9 @@ class DiscountBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Text(
-        '-$discount%'.ltrIsolated,
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: AppColors.white,
           fontSize: 13.sp,

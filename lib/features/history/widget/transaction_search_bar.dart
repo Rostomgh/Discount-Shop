@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../logic/history_cubit.dart';
-import 'mic_button.dart';
+import 'date_filter_button.dart';
 
-/// Search field (filters the list while typing) and the microphone button.
+/// Search field (filters the loaded list while typing) and the button that
+/// picks a day.
 class TransactionSearchBar extends StatefulWidget {
   const TransactionSearchBar({super.key});
 
@@ -31,10 +31,42 @@ class _TransactionSearchBarState extends State<TransactionSearchBar> {
     context.read<HistoryCubit>().search(query);
   }
 
+  Future<void> _pickDate() async {
+    final cubit = context.read<HistoryCubit>();
+    final current = switch (cubit.state) {
+      HistoryLoaded(:final date) => date,
+      _ => null,
+    };
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: now,
+    );
+    if (date == null || !mounted) return;
+    try {
+      await cubit.selectDate(date);
+    } catch (e) {
+      if (mounted) showErrorToast(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     String t(String key) => AppLocalization.translateKey(context, key);
-    final textStyle = TextStyle(color: AppColors.textPrimary, fontSize: 15.sp);
+    final filtered = context.select(
+      (HistoryCubit cubit) => switch (cubit.state) {
+        HistoryLoaded(:final date) => date != null,
+        _ => false,
+      },
+    );
+    // 0 on Android's first frame (see AppTextField).
+    final fontSize = 15.sp;
+    final textStyle = TextStyle(
+      color: AppColors.textPrimary,
+      fontSize: fontSize > 0 ? fontSize : null,
+    );
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(30.r),
       borderSide: BorderSide(color: color),
@@ -85,14 +117,7 @@ class _TransactionSearchBarState extends State<TransactionSearchBar> {
           ),
         ),
         SizedBox(width: 12.w),
-        MicButton(
-          // TODO: voice search needs a speech-to-text package.
-          onPressed: () => showToast(
-            context,
-            t('voice_search_soon'),
-            type: ToastificationType.info,
-          ),
-        ),
+        DateFilterButton(active: filtered, onPressed: _pickDate),
       ],
     );
   }

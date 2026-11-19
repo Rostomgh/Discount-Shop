@@ -19,8 +19,24 @@ enum ApiErrorType {
   forbidden,
   notFound,
 
+  /// 409: the data changed on the server (e.g. an offer edited elsewhere),
+  /// or it already exists. The server's message says which.
+  conflict,
+
+  /// 503: a service the call needs isn't ready (e.g. the coin price of
+  /// redemptions isn't set by the administrator yet).
+  unavailable,
+
   /// 5xx.
   server,
+
+  /// Not sent by the server: the account has no store yet, so store calls
+  /// can't be made.
+  noStore,
+
+  /// Not sent by the server: the store has no branch the partner can work
+  /// in, and scanning a card needs one.
+  noBranch,
   unknown,
 }
 
@@ -65,6 +81,8 @@ class ApiException implements Exception {
       401 => ApiErrorType.unauthorized,
       403 => ApiErrorType.forbidden,
       404 => ApiErrorType.notFound,
+      409 => ApiErrorType.conflict,
+      503 => ApiErrorType.unavailable,
       >= 500 => ApiErrorType.server,
       _ => ApiErrorType.unknown,
     };

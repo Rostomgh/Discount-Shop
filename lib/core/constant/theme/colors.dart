@@ -20,6 +20,9 @@ class AppColors {
   static const Color error = Color(0xFFE5484D);
   static const Color success = Color(0xFF22C55E);
 
+  /// Things waiting for someone, e.g. a store pending approval.
+  static const Color warning = Color(0xFFF59E0B);
+
   /// Gradient of the "Log out" button.
   static const Color dangerLight = Color(0xFFD62B2B);
   static const Color danger = Color(0xFFB80F0F);

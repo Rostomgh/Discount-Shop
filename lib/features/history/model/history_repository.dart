@@ -1,77 +1,42 @@
-import 'transaction_model.dart';
+import 'package:intl/intl.dart';
 
+import '../../../shared/utils/errors.dart';
+import '../../../shared/utils/paginated.dart';
+import '../../profile/model/profile_repository.dart';
+import 'history_api.dart';
+import 'redemption_model.dart';
+
+/// The discounts applied in the store, from the API. The store comes from
+/// [ProfileRepository]. Every method throws an ApiException when the API
+/// refuses or can't be reached.
 class HistoryRepository {
-  /// The partner's transactions, newest first.
-  // TODO: get them from the API (DioHelper + Endpoints) instead of fake data.
-  Future<List<TransactionModel>> getTransactions() async {
-    // Feels like a network call, so the loading animation is visible.
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    return _fakeTransactions().map(TransactionModel.fromJson).toList();
+  HistoryRepository(this._api, this._store);
+
+  final HistoryApi _api;
+  final ProfileRepository _store;
+
+  /// One page (20) of the history, newest first; [date] keeps that day.
+  Future<Paginated<RedemptionModel>> getRedemptions({
+    int page = 1,
+    DateTime? date,
+  }) async {
+    final shop = await _store.shopId();
+    final body = await sendRequest(
+      () => _api.redemptions(
+        shop,
+        page: page,
+        date: date == null ? null : DateFormat('yyyy-MM-dd').format(date),
+      ),
+    );
+    return Paginated.fromJson(body, RedemptionModel.fromJson);
   }
-}
 
-/// Dates are relative to now so the list always looks recent.
-List<Map<String, dynamic>> _fakeTransactions() {
-  final now = DateTime.now();
-  String ago(int days, {int hours = 0}) =>
-      now.subtract(Duration(days: days, hours: hours)).toIso8601String();
-
-  return [
-    {
-      'id': 't1',
-      'type': 'reward',
-      'description': 'Cashback de la commande #2106',
-      'amount': 450,
-      'date': ago(0),
-    },
-    {
-      'id': 't2',
-      'type': 'purchase',
-      'description': 'Commande (Nike Air Max 270)',
-      'amount': -18500,
-      'date': ago(0, hours: 3),
-    },
-    {
-      'id': 't3',
-      'type': 'refund',
-      'description': 'Remboursement de la commande #INV-2083',
-      'amount': 2300,
-      'date': ago(1),
-    },
-    {
-      'id': 't4',
-      'type': 'topUp',
-      'description': 'Recharge par carte bancaire',
-      'amount': 5000,
-      'date': ago(3),
-    },
-    {
-      'id': 't5',
-      'type': 'purchase',
-      'description': 'Commande #Laneige Water Cream',
-      'amount': -4200,
-      'date': ago(5),
-    },
-    {
-      'id': 't6',
-      'type': 'reward',
-      'description': 'Points fidélité convertis',
-      'amount': 300,
-      'date': ago(8),
-    },
-    {
-      'id': 't7',
-      'type': 'purchase',
-      'description': 'Commande (Pull en maille vert)',
-      'amount': -3150,
-      'date': ago(12),
-    },
-    {
-      'id': 't8',
-      'type': 'topUp',
-      'description': 'Recharge par virement',
-      'amount': 2000,
-      'date': ago(15),
-    },
-  ];
+  /// Cancels [redemption] for [reason] and returns it as it is now.
+  Future<RedemptionModel> cancel(
+    RedemptionModel redemption,
+    String reason,
+  ) async {
+    final body = await sendRequest(() => _api.cancel(redemption.id, reason));
+    return RedemptionModel.fromJson(dataObject(body));
+  }
 }

@@ -12,10 +12,52 @@ class AppConstants {
   static const int nameMaxLength = 75;
   static const int emailMaxLength = 254;
 
+  /// The API's limits for a store's details.
+  static const int storeNameMaxLength = 200;
+  static const int storeDescriptionMaxLength = 5000;
+  static const int websiteMaxLength = 2048;
+
   /// The API takes any password up to 72 bytes (the bcrypt limit); the app
   /// asks for at least 8 characters for new ones.
   static const int passwordMinLength = 8;
   static const int passwordMaxBytes = 72;
+
+  /// The API's limits for a product.
+  static const int productNameMaxLength = 200;
+  static const int productDescriptionMaxLength = 5000;
+  static const int productMaxTags = 20;
+  static const int tagMaxLength = 50;
+
+  /// The largest amount the API takes, in dinars (1 000 000 000 centimes).
+  static const double maxAmount = 10000000;
+
+  /// The API takes pictures up to 2048 px on each side.
+  static const double maxPictureSize = 2048;
+
+  /// The API's limits for a discount.
+  static const int discountTitleMaxLength = 200;
+  static const int discountConditionsMaxLength = 5000;
+  static const int maxQuantity = 1000;
+
+  /// The API's limits for coupon codes: up to 500 made at once; a chosen
+  /// code is 8 to 64 capital letters, digits or dashes.
+  static const int maxCouponsAtOnce = 500;
+  static final RegExp couponCodePattern = RegExp(r'^[A-Z0-9][A-Z0-9-]{7,63}$');
+
+  /// The API's limits for a branch.
+  static const int branchNameMaxLength = 200;
+  static const int branchAddressMaxLength = 255;
+  static const int wilayaMaxLength = 80;
+
+  /// A member's card number, printed under its QR code.
+  static const int cardNumberLength = 12;
+
+  /// What the card's QR code holds: the card number followed by an 8-digit
+  /// code that changes every 30 seconds.
+  static const int cardCodeLength = 20;
+
+  /// A redemption can be cancelled this long after it was made.
+  static const Duration cancelWindow = Duration(minutes: 15);
 
   /// Digits of the code the API emails to confirm an account.
   static const int emailCodeLength = 6;

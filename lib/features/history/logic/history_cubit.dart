@@ -1,28 +1,135 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../shared/utils/session_scope.dart';
 import '../model/history_repository.dart';
-import '../model/transaction_model.dart';
+import '../model/redemption_model.dart';
 
 part 'history_state.dart';
 part 'history_cubit.freezed.dart';
 
-/// The partner's transaction history.
-class HistoryCubit extends Cubit<HistoryState> {
+/// The discounts applied in the store (from the API), page after page, with
+/// a day filter and a search in the loaded ones. App-wide, so the scanner
+/// can add the ones it applies.
+class HistoryCubit extends Cubit<HistoryState> with SessionScope<HistoryState> {
   HistoryCubit(this._repository) : super(const HistoryState.initial());
 
   final HistoryRepository _repository;
 
-  Future<void> loadTransactions() async {
+  Future<void> load() async {
+    if (state is HistoryLoading) return;
+    final session = this.session;
     emit(const HistoryState.loading());
     try {
+      final page = await _repository.getRedemptions();
+      if (!isCurrent(session)) return;
       emit(
-        HistoryState.loaded(transactions: await _repository.getTransactions()),
+        HistoryState.loaded(
+          redemptions: page.items,
+          page: page.page,
+          hasMore: page.hasMore,
+          total: page.total,
+        ),
       );
     } catch (e) {
-      debugPrint('Loading transactions failed: $e');
-      emit(const HistoryState.error());
+      debugPrint('Loading the history failed: $e');
+      if (isCurrent(session)) emit(HistoryState.error(e));
+    }
+  }
+
+  /// Loads the first page again, keeping the shown ones until it arrives
+  /// (pull to refresh). Throws if it couldn't be loaded.
+  Future<void> refresh() async {
+    final loaded = state;
+    if (loaded is! HistoryLoaded) return load();
+    final session = this.session;
+    final page = await _repository.getRedemptions(date: loaded.date);
+    if (state case HistoryLoaded current
+        when isCurrent(session) && current.date == loaded.date) {
+      emit(
+        current.copyWith(
+          redemptions: page.items,
+          page: page.page,
+          hasMore: page.hasMore,
+          total: page.total,
+          loadingMore: false,
+          loadMoreFailed: false,
+        ),
+      );
+    }
+  }
+
+  /// Loads the next page, when there is one.
+  Future<void> loadMore() async {
+    final loaded = state;
+    if (loaded is! HistoryLoaded ||
+        !loaded.hasMore ||
+        loaded.loadingMore ||
+        loaded.filtering) {
+      return;
+    }
+    final session = this.session;
+    emit(loaded.copyWith(loadingMore: true, loadMoreFailed: false));
+    try {
+      final next = await _repository.getRedemptions(
+        page: loaded.page + 1,
+        date: loaded.date,
+      );
+      if (state case HistoryLoaded current
+          when isCurrent(session) && current.date == loaded.date) {
+        final known = {for (final r in current.redemptions) r.id};
+        emit(
+          current.copyWith(
+            redemptions: [
+              ...current.redemptions,
+              ...next.items.where((r) => !known.contains(r.id)),
+            ],
+            page: next.page,
+            hasMore: next.hasMore,
+            total: next.total,
+            loadingMore: false,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Loading more history failed: $e');
+      if (state case HistoryLoaded current when isCurrent(session)) {
+        emit(current.copyWith(loadingMore: false, loadMoreFailed: true));
+      }
+    }
+  }
+
+  /// Shows the day [date] only (null: every day). Throws if it couldn't be
+  /// loaded; the list shown before stays.
+  Future<void> selectDate(DateTime? date) async {
+    final loaded = state;
+    final day = date == null ? null : DateUtils.dateOnly(date);
+    if (loaded is! HistoryLoaded || loaded.date == day) return;
+    final session = this.session;
+    emit(loaded.copyWith(date: day, filtering: true));
+    try {
+      final page = await _repository.getRedemptions(date: day);
+      if (state case HistoryLoaded current
+          when isCurrent(session) && current.date == day) {
+        emit(
+          current.copyWith(
+            redemptions: page.items,
+            page: page.page,
+            hasMore: page.hasMore,
+            total: page.total,
+            filtering: false,
+            loadingMore: false,
+            loadMoreFailed: false,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Filtering the history failed: $e');
+      if (state case HistoryLoaded current when isCurrent(session)) {
+        emit(current.copyWith(date: loaded.date, filtering: false));
+      }
+      rethrow;
     }
   }
 
@@ -30,35 +137,58 @@ class HistoryCubit extends Cubit<HistoryState> {
     if (state case HistoryLoaded loaded) emit(loaded.copyWith(query: query));
   }
 
-  /// Removes the transaction and returns where it was, for [restore].
-  /// Returns -1 if it isn't in the list.
-  int delete(String id) {
-    if (state case HistoryLoaded loaded) {
-      final index = loaded.transactions.indexWhere((t) => t.id == id);
-      if (index >= 0) {
+  /// Puts a discount just applied first, when it belongs to the list shown.
+  void addRedemption(RedemptionModel redemption) {
+    final loaded = state;
+    if (loaded is! HistoryLoaded) return;
+    final date = loaded.date;
+    if (date != null && !DateUtils.isSameDay(date, redemption.createdAt)) {
+      return;
+    }
+    if (loaded.redemptions.any((r) => r.id == redemption.id)) return;
+    emit(
+      loaded.copyWith(
+        redemptions: [redemption, ...loaded.redemptions],
+        total: loaded.total + 1,
+      ),
+    );
+  }
+
+  /// Cancels [redemption] for [reason]. Throws (usually an ApiException,
+  /// e.g. once the 15 minutes have passed) if the API refuses.
+  Future<RedemptionModel> cancel(
+    RedemptionModel redemption,
+    String reason,
+  ) async {
+    final loaded = state;
+    final session = this.session;
+    if (loaded is HistoryLoaded) {
+      emit(loaded.copyWith(busy: {...loaded.busy, redemption.id}));
+    }
+    try {
+      final cancelled = await _repository.cancel(redemption, reason);
+      if (state case HistoryLoaded current when isCurrent(session)) {
         emit(
-          loaded.copyWith(
-            transactions: [...loaded.transactions]..removeAt(index),
+          current.copyWith(
+            redemptions: [
+              for (final r in current.redemptions)
+                r.id == cancelled.id ? cancelled : r,
+            ],
           ),
         );
       }
-      return index;
-    }
-    return -1;
-  }
-
-  /// Puts back a transaction removed with [delete] ("Undo").
-  void restore(TransactionModel transaction, int index) {
-    if (state case HistoryLoaded loaded) {
-      final transactions = [...loaded.transactions];
-      transactions.insert(index.clamp(0, transactions.length), transaction);
-      emit(loaded.copyWith(transactions: transactions));
+      return cancelled;
+    } finally {
+      if (state case HistoryLoaded current when isCurrent(session)) {
+        emit(current.copyWith(busy: {...current.busy}..remove(redemption.id)));
+      }
     }
   }
 
-  void deleteAll() {
-    if (state case HistoryLoaded loaded) {
-      emit(loaded.copyWith(transactions: const []));
-    }
+  /// Forgets the history, e.g. on log out. What was still loading is
+  /// dropped when it arrives.
+  void reset() {
+    newSession();
+    emit(const HistoryState.initial());
   }
 }

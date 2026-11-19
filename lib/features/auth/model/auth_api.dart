@@ -20,9 +20,20 @@ class AuthApi {
         data: {'email': email},
       );
 
+  /// Emails a code to choose a new password (then sent with [verify]).
+  /// 200: {"challenge_id": "...", "message": "..."}, even for an unknown
+  /// email, so nobody can find out which emails have an account.
+  Future<Response<dynamic>> forgotPassword(String email) =>
+      DioHelper.postData(url: Endpoints.forgotPassword, data: {'email': email});
+
   /// 200: {"token": "...", "token_type": "Bearer"}.
   Future<Response<dynamic>> login(Map<String, dynamic> data) =>
       DioHelper.postData(url: Endpoints.login, data: data);
+
+  /// The signed-in account; DioHelper adds the saved token.
+  /// 200: {"data": {"id": 1, "name": "...", "first_name": ..., ...}};
+  /// 401 when the token expired or was revoked, 403 when suspended.
+  Future<Response<dynamic>> me() => DioHelper.getData(url: Endpoints.me);
 
   /// Revokes [token] on the server.
   Future<Response<dynamic>> logout(String token) =>

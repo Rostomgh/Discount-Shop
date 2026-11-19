@@ -29,6 +29,17 @@ String normalizePhone(String phone) {
   return cleaned.startsWith('00') ? '+${cleaned.substring(2)}' : cleaned;
 }
 
+/// Adds "https://" when the partner left it out: the API only takes full
+/// http(s) addresses. Empty stays empty.
+String normalizeWebsite(String website) {
+  final trimmed = website.trim();
+  if (trimmed.isEmpty) return '';
+  final lower = trimmed.toLowerCase();
+  return lower.startsWith('http://') || lower.startsWith('https://')
+      ? trimmed
+      : 'https://$trimmed';
+}
+
 /// Left-to-right/right-to-left marks and the isolates (U+2066 to U+2069).
 bool _isDirectionMark(int unit) =>
     unit == 0x200E || unit == 0x200F || (unit >= 0x2066 && unit <= 0x2069);
@@ -59,6 +70,29 @@ class Validators {
     return AppConstants.phonePattern.hasMatch(phone)
         ? null
         : t('invalid_phone');
+  }
+
+  /// Like [phone], but an empty value is fine.
+  String? optionalPhone(String? value) =>
+      normalizePhone(value ?? '').isEmpty ? null : phone(value);
+
+  /// Like [email], but an empty value is fine.
+  String? optionalEmail(String? value) =>
+      (value ?? '').trim().isEmpty ? null : email(value);
+
+  /// An optional web address; "example.com" is fine (see
+  /// [normalizeWebsite]).
+  String? website(String? value) {
+    final website = normalizeWebsite(value ?? '');
+    if (website.isEmpty) return null;
+    final uri = Uri.tryParse(website);
+    final valid =
+        uri != null &&
+        uri.host.contains('.') &&
+        !uri.host.startsWith('.') &&
+        !uri.host.endsWith('.') &&
+        website.length <= AppConstants.websiteMaxLength;
+    return valid ? null : t('invalid_website');
   }
 
   /// A password the partner is choosing.

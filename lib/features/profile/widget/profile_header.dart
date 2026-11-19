@@ -2,24 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/constant/theme/colors.dart';
-import '../../../shared/utils/localization/app_ localization.dart';
+import '../../../core/extensions/bidi.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
-import '../model/store_model.dart';
+import '../model/shop_model.dart';
 import 'store_avatar.dart';
+import 'store_status_chip.dart';
 
-/// Store photo with the status badge, the store name and its email.
+/// Store logo with the status badge, the store name and its public email
+/// (its category when it has none).
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.store});
+  const ProfileHeader({super.key, required this.shop});
 
-  final StoreModel store;
+  final ShopModel shop;
 
   @override
   Widget build(BuildContext context) {
     final avatarSize = 124.w;
+    final email = shop.publicEmail;
+    final subtitle = email != null
+        ? email.ltrIsolated
+        : shop.businessCategory?.name ?? '';
 
     return Column(
       children: [
-        // The badge hangs over the bottom of the photo.
+        // The badge hangs over the bottom of the logo.
         SizedBox(
           width: avatarSize + 40.w,
           height: avatarSize + 14.h,
@@ -35,18 +41,15 @@ class ProfileHeader extends StatelessWidget {
                   opacity: ((scale - 0.6) / 0.4).clamp(0, 1),
                   child: Transform.scale(scale: scale, child: child),
                 ),
-                child: StoreAvatar(store: store, size: avatarSize),
+                child: StoreAvatar(shop: shop, size: avatarSize),
               ),
-              if (store.status.isNotEmpty)
-                Positioned(
-                  bottom: 0,
-                  child: FadeSlideIn(
-                    delay: const Duration(milliseconds: 250),
-                    child: _StatusBadge(
-                      text: AppLocalization.translateKey(context, store.status),
-                    ),
-                  ),
+              Positioned(
+                bottom: 0,
+                child: FadeSlideIn(
+                  delay: const Duration(milliseconds: 250),
+                  child: StoreStatusChip(status: shop.status, bordered: true),
                 ),
+              ),
             ],
           ),
         ),
@@ -56,7 +59,7 @@ class ProfileHeader extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                store.name,
+                shop.name,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -66,48 +69,23 @@ class ProfileHeader extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: 6.h),
-              Text(
-                store.email,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 15.sp,
+              if (subtitle.isNotEmpty) ...[
+                SizedBox(height: 6.h),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 15.sp,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// "Subscriber" pill under the photo.
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 5.h),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: AppColors.white, width: 2),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: AppColors.white,
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }

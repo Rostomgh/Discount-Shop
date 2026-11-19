@@ -22,8 +22,9 @@ class AppLocalization {
   }
 
   Future<bool> load() async {
-    final jsonMap =
-        await rootBundle.loadString('assets/lang/${locale.languageCode}.json');
+    final jsonMap = await rootBundle.loadString(
+      'assets/lang/${locale.languageCode}.json',
+    );
 
     final Map<String, dynamic> jsonMapConverted = json.decode(jsonMap);
 
@@ -75,14 +76,16 @@ class AppLocalizationSetup {
 
   static const Iterable<LocalizationsDelegate<dynamic>> localizationsDelegates =
       [
-    AppLocalization.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ];
+        AppLocalization.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ];
 
   static Locale localeResolutionCallback(
-      Locale? locale, Iterable<Locale> supportedLocales) {
+    Locale? locale,
+    Iterable<Locale> supportedLocales,
+  ) {
     for (final supportedLocale in supportedLocales) {
       if (supportedLocale.languageCode == locale?.languageCode) {
         return supportedLocale;

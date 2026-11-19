@@ -4,19 +4,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../../core/constant/enums.dart';
 import '../../../core/constant/routes.dart';
 import '../../../core/constant/theme/colors.dart';
-import '../../../shared/utils/dep_inj.dart';
+import '../../../logic/user_cubit/user_cubit.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
-import '../../auth/model/auth_repository.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
 import '../../../shared/widgets/status_message.dart';
-import '../../discounts/logic/discounts_cubit.dart';
-import '../../navigation/logic/navigation_cubit.dart';
 import '../logic/profile_cubit.dart';
+import '../widget/account_card.dart';
 import '../widget/app_version_text.dart';
 import '../widget/language_switch.dart';
 import '../widget/logout_button.dart';
@@ -39,6 +36,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     final cubit = context.read<ProfileCubit>();
     if (cubit.state is ProfileInitial) cubit.load();
+    // Usually loaded already by NavigationScreen.
+    final user = context.read<UserCubit>();
+    if (user.state is UserInitial) user.load();
   }
 
   String t(String key) => AppLocalization.translateKey(context, key);
@@ -55,18 +55,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    // Read before leaving: this screen goes away with the navigation bar.
-    final profile = context.read<ProfileCubit>();
-    final discounts = context.read<DiscountsCubit>();
-    final navigation = context.read<NavigationCubit>();
-    // Forgets the token at once; the server is told in the background.
-    await DepInj.locator<AuthRepository>().logout();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, Routes.login, (_) => false);
-    // The next partner to log in starts on the home tab with fresh data.
-    profile.reset();
-    discounts.reset();
-    navigation.selectTab(NavTab.home);
+    // Forgets the token (the server is told in the background); then
+    // NavigationScreen opens the login and resets the app's data.
+    await context.read<UserCubit>().signOut();
   }
 
   @override
@@ -74,6 +65,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final state = context.watch<ProfileCubit>().state;
     // The store screens edit the loaded store, so they wait for it.
     final loaded = state is ProfileLoaded;
+    final canManageOffers = state is ProfileLoaded
+        ? state.access.canManageOffers
+        : false;
+    // The branch the partner works in.
+    final branchName = switch (state) {
+      ProfileLoaded(:final branches, :final branchId) =>
+        branches.where((b) => b.id == branchId).firstOrNull?.name ??
+            t('no_branch_yet'),
+      _ => null,
+    };
 
     // Entrance animation of the sections, one after another.
     var index = 0;
@@ -96,10 +97,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
                 child: switch (state) {
-                  ProfileLoaded(:final store) => ProfileHeader(store: store),
-                  ProfileError() => StatusMessage(
+                  ProfileLoaded(:final shop) => ProfileHeader(shop: shop),
+                  ProfileNoStore() => StatusMessage(
+                    icon: Icons.storefront_outlined,
+                    title: t('no_store_title'),
+                    subtitle: t('no_store_subtitle'),
+                  ),
+                  ProfileError(:final error) => StatusMessage(
                     icon: Icons.storefront_outlined,
                     title: t('profile_load_error'),
+                    subtitle: errorMessage(context, error),
                     action: TextButton(
                       onPressed: context.read<ProfileCubit>().load,
                       child: Text(t('retry')),
@@ -113,16 +120,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SettingsSection(
                   title: t('section_account'),
                   children: [
+                    const AccountCard(),
+                    const Divider(height: 1, color: AppColors.divider),
                     SettingsTile(
-                      icon: Icons.person_outline,
+                      icon: Icons.storefront_outlined,
                       title: t('store_information'),
                       onTap: loaded
                           ? () => _open(Routes.storeInformation)
                           : null,
                     ),
                     SettingsTile(
-                      icon: Icons.storefront_outlined,
+                      icon: Icons.alt_route_outlined,
                       title: t('change_branch'),
+                      value: branchName,
                       onTap: loaded ? () => _open(Routes.changeBranch) : null,
                     ),
                   ],
@@ -136,7 +146,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SettingsTile(
                       icon: Icons.discount_outlined,
                       title: t('add_discounts'),
-                      onTap: () => _open(Routes.addDiscount),
+                      onTap: canManageOffers
+                          ? () => _open(Routes.addDiscount)
+                          : null,
                     ),
                     SettingsTile(
                       icon: Icons.local_offer_outlined,

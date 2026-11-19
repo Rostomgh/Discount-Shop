@@ -1,25 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constant/theme/colors.dart';
+import '../../../core/extensions/bidi.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 
-/// "Recent transactions" and the red "Delete" button.
+/// "Recent transactions" (or the chosen day) with their number, and "All
+/// days" to remove the day filter.
 class TransactionsHeader extends StatelessWidget {
-  const TransactionsHeader({super.key, this.onDelete});
+  const TransactionsHeader({
+    super.key,
+    this.date,
+    this.total,
+    this.onClearDate,
+  });
 
-  /// Null when there's nothing to delete; the button is then faded.
-  final VoidCallback? onDelete;
+  /// The day shown; null for every day.
+  final DateTime? date;
+
+  /// Transactions on every page, once loaded.
+  final int? total;
+  final VoidCallback? onClearDate;
 
   @override
   Widget build(BuildContext context) {
     String t(String key) => AppLocalization.translateKey(context, key);
+    final date = this.date;
+    final total = this.total;
+    final locale = Localizations.localeOf(context).languageCode;
 
     return Row(
       children: [
-        Expanded(
+        Flexible(
           child: Text(
-            t('recent_transactions'),
+            date == null
+                ? t('recent_transactions')
+                : (DateFormat.yMMMd(
+                    locale,
+                  )..useNativeDigits = false).format(date),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -29,30 +48,27 @@ class TransactionsHeader extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(width: 12.w),
-        AnimatedOpacity(
-          opacity: onDelete == null ? 0.35 : 1,
-          duration: const Duration(milliseconds: 200),
-          child: Semantics(
-            button: true,
-            enabled: onDelete != null,
-            child: InkWell(
-              onTap: onDelete,
-              borderRadius: BorderRadius.circular(8.r),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-                child: Text(
-                  t('delete'),
-                  style: TextStyle(
-                    color: AppColors.error,
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+        if (total != null) ...[
+          SizedBox(width: 8.w),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
+            decoration: BoxDecoration(
+              color: AppColors.chipBackground,
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Text(
+              '$total'.ltrIsolated,
+              style: TextStyle(
+                color: AppColors.primary,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-        ),
+        ],
+        const Spacer(),
+        if (onClearDate != null)
+          TextButton(onPressed: onClearDate, child: Text(t('all_days'))),
       ],
     );
   }

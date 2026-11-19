@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../core/constant/constant.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/labeled_text_field.dart';
 import '../logic/scanner_cubit.dart';
 
-/// Bottom sheet to type the card number when the QR code can't be scanned.
-/// Pops with the digits, without spaces.
+/// Bottom sheet to type the 20 digits under the member's QR code when it
+/// can't be scanned. Pops with the digits, without spaces.
 class ManualEntrySheet extends StatefulWidget {
   const ManualEntrySheet({super.key});
 
@@ -96,19 +97,23 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
                   LabeledTextField(
                     label: t('card_number'),
                     isRequired: true,
-                    hint: '0000 0000 0000',
+                    hint: '0000 0000 0000 0000 0000',
                     controller: _number,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
                     textDirection: TextDirection.ltr,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(ScannerCubit.cardDigits),
+                      LengthLimitingTextInputFormatter(
+                        AppConstants.cardCodeLength,
+                      ),
                       const _GroupDigitsFormatter(),
                     ],
-                    validator: (_) => _digits.length == ScannerCubit.cardDigits
+                    validator: (_) =>
+                        _digits.length == AppConstants.cardCodeLength
                         ? null
                         : t('invalid_card_number'),
+                    onFieldSubmitted: (_) => _submit(),
                   ),
                   SizedBox(height: 24.h),
                   GradientButton(text: t('validate'), onPressed: _submit),
@@ -122,7 +127,8 @@ class _ManualEntrySheetState extends State<ManualEntrySheet> {
   }
 }
 
-/// Shows the digits in groups of 4, like on the card: "0942 8133 9901".
+/// Shows the digits in groups of 4, like in the member's app:
+/// "0942 8133 9901 1234 5678".
 /// Comes after [FilteringTextInputFormatter.digitsOnly], which removes the
 /// spaces added on the previous edit.
 class _GroupDigitsFormatter extends TextInputFormatter {

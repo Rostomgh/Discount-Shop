@@ -2,10 +2,15 @@ import 'package:get_it/get_it.dart';
 
 import '../../features/auth/model/auth_api.dart';
 import '../../features/auth/model/auth_repository.dart';
+import '../../features/discounts/model/discounts_api.dart';
 import '../../features/discounts/model/discounts_repository.dart';
+import '../../features/history/model/history_api.dart';
 import '../../features/history/model/history_repository.dart';
-import '../../features/home/model/home_repository.dart';
+import '../../features/member_validation/model/member_validation_api.dart';
 import '../../features/member_validation/model/member_validation_repository.dart';
+import '../../features/profile/model/profile_api.dart';
+import '../../features/products/model/products_api.dart';
+import '../../features/products/model/products_repository.dart';
 import '../../features/profile/model/profile_repository.dart';
 
 class DepInj {
@@ -13,11 +18,26 @@ class DepInj {
 
   static void setup() {
     locator.registerLazySingleton(() => AuthRepository(AuthApi()));
-    locator.registerLazySingleton(() => HomeRepository());
-    locator.registerLazySingleton(() => HistoryRepository());
-    locator.registerLazySingleton(() => MemberValidationRepository());
-    locator.registerLazySingleton(() => ProfileRepository());
-    locator.registerLazySingleton(() => DiscountsRepository());
+    // The store being used: the other repositories ask it for the store's
+    // and the branch's ids.
+    locator.registerLazySingleton(() => ProfileRepository(ProfileApi()));
+    locator.registerLazySingleton(
+      () => ProductsRepository(ProductsApi(), locator<ProfileRepository>()),
+    );
+    locator.registerLazySingleton(
+      () => DiscountsRepository(DiscountsApi(), locator<ProfileRepository>()),
+    );
+    locator.registerLazySingleton(
+      () => HistoryRepository(HistoryApi(), locator<ProfileRepository>()),
+    );
+    locator.registerLazySingleton(
+      () => MemberValidationRepository(
+        MemberValidationApi(),
+        locator<ProfileRepository>(),
+        locator<DiscountsRepository>(),
+        locator<ProductsRepository>(),
+      ),
+    );
 
     // Register shared services and blocs here, e.g.
     // locator.registerLazySingleton<AuthenticationBloc>(

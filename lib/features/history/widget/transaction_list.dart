@@ -4,45 +4,64 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constant/theme/colors.dart';
+import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../../../shared/widgets/status_message.dart';
 import '../logic/history_cubit.dart';
-import '../model/transaction_model.dart';
+import '../model/redemption_model.dart';
 import 'transaction_card.dart';
 import 'transaction_list_skeleton.dart';
 
-/// The transactions matching the search, or the loading, empty and error
-/// states. Swiping a card deletes it, with "Undo".
+/// The transactions matching the search, page after page (pull to
+/// refresh), or the loading, empty and error states.
 class TransactionList extends StatelessWidget {
-  const TransactionList({super.key});
+  const TransactionList({
+    super.key,
+    required this.onOpen,
+    this.branchNames = const {},
+  });
 
-  void _delete(BuildContext context, TransactionModel transaction) {
-    String t(String key) => AppLocalization.translateKey(context, key);
-    final cubit = context.read<HistoryCubit>();
-    final index = cubit.delete(transaction.id);
+  final ValueChanged<RedemptionModel> onOpen;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(t('transaction_deleted')),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.textPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          // Goes away by itself even though it has an action.
-          persist: false,
-          action: SnackBarAction(
-            label: t('undo'),
-            textColor: AppColors.chipBackground,
-            onPressed: () => cubit.restore(transaction, index),
-          ),
-        ),
-      );
+  /// Branch id → name, when the store has several branches.
+  final Map<int, String> branchNames;
+
+  /// [redemption] has [query] in its title, coupon, products or amounts.
+  static bool matches(RedemptionModel redemption, String query) {
+    final text = query.trim().toLowerCase();
+    if (text.isEmpty) return true;
+    return [
+      redemption.offerTitle,
+      ?redemption.couponCode,
+      for (final line in redemption.lines) line.productName,
+      if (redemption.purchaseMinor case final purchase?) '${purchase ~/ 100}',
+      if (redemption.discountMinor case final discount?) '${discount ~/ 100}',
+    ].any((value) => value.toLowerCase().contains(text));
   }
+
+  Future<void> _refresh(BuildContext context) async {
+    try {
+      await context.read<HistoryCubit>().refresh();
+    } catch (e) {
+      if (context.mounted) showErrorToast(context, e);
+    }
+  }
+
+  /// [child] that can be pulled to refresh even when it's not a list.
+  Widget _pullable(BuildContext context, Widget child) => RefreshIndicator(
+    onRefresh: () => _refresh(context),
+    child: LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: child,
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -50,71 +69,90 @@ class TransactionList extends StatelessWidget {
     final state = context.watch<HistoryCubit>().state;
 
     final Widget child = switch (state) {
-      HistoryInitial() || HistoryLoading() => const TransactionListSkeleton(
-        key: ValueKey('loading'),
-      ),
-      HistoryError() => StatusMessage(
+      HistoryInitial() || HistoryLoading() || HistoryLoaded(filtering: true) =>
+        const TransactionListSkeleton(key: ValueKey('loading')),
+      HistoryError(:final error) => StatusMessage(
         key: const ValueKey('error'),
         icon: Icons.cloud_off_outlined,
         title: t('history_load_error'),
+        subtitle: errorMessage(context, error),
         action: TextButton(
-          onPressed: context.read<HistoryCubit>().loadTransactions,
+          onPressed: context.read<HistoryCubit>().load,
           child: Text(t('retry')),
         ),
       ),
-      HistoryLoaded(:final transactions) when transactions.isEmpty =>
-        StatusMessage(
-          key: const ValueKey('empty'),
-          icon: Icons.receipt_long_outlined,
-          title: t('no_transactions'),
-          subtitle: t('no_transactions_hint'),
+      HistoryLoaded(:final redemptions, :final date) when redemptions.isEmpty =>
+        _pullable(
+          context,
+          StatusMessage(
+            key: const ValueKey('empty'),
+            icon: Icons.receipt_long_outlined,
+            title: t(date == null ? 'no_transactions' : 'no_transactions_day'),
+            subtitle: date == null ? t('no_transactions_hint') : null,
+          ),
         ),
-      HistoryLoaded(:final transactions, :final query) => () {
-        final shown = transactions
-            .where(
-              (tx) => tx.matches(
-                query,
-                typeLabel: t(TransactionCard.typeKey(tx.type)),
-              ),
-            )
-            .toList();
-        if (shown.isEmpty) {
-          return StatusMessage(
-            key: const ValueKey('no-results'),
-            icon: Icons.search_off,
-            title: t('no_search_results'),
-          );
-        }
-        return ListView.builder(
-          key: const ValueKey('list'),
-          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          itemCount: shown.length,
-          // Keeps each card's state when one above it is removed, so the
-          // others don't play their entrance animation again.
-          findChildIndexCallback: (key) {
-            final index = shown.indexWhere((tx) => key == ValueKey(tx.id));
-            return index < 0 ? null : index;
-          },
-          itemBuilder: (context, i) {
-            final transaction = shown[i];
-            return Padding(
-              key: ValueKey(transaction.id),
-              padding: EdgeInsets.only(bottom: 12.h),
-              child: Dismissible(
-                key: ValueKey('dismiss-${transaction.id}'),
-                direction: DismissDirection.endToStart,
-                onDismissed: (_) => _delete(context, transaction),
-                background: const _DeleteBackground(),
-                child: FadeSlideIn(
-                  delay: Duration(milliseconds: 70 * min(i, 6)),
-                  child: TransactionCard(transaction: transaction),
-                ),
+      HistoryLoaded(
+        :final redemptions,
+        :final query,
+        :final hasMore,
+        :final loadMoreFailed,
+      ) =>
+        () {
+          final shown = redemptions.where((r) => matches(r, query)).toList();
+          if (shown.isEmpty) {
+            return _pullable(
+              context,
+              StatusMessage(
+                key: const ValueKey('no-results'),
+                icon: Icons.search_off,
+                title: t('no_search_results'),
               ),
             );
-          },
-        );
-      }(),
+          }
+          return RefreshIndicator(
+            key: const ValueKey('list'),
+            onRefresh: () => _refresh(context),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                // The next page before the end is reached.
+                if (notification.metrics.extentAfter < 400) {
+                  context.read<HistoryCubit>().loadMore();
+                }
+                return false;
+              },
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                itemCount: shown.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == shown.length) {
+                    return LoadMoreFooter(
+                      // A search only filters the loaded pages.
+                      hasMore: hasMore && query.trim().isEmpty,
+                      failed: loadMoreFailed,
+                      onRetry: context.read<HistoryCubit>().loadMore,
+                    );
+                  }
+                  final redemption = shown[i];
+                  return Padding(
+                    key: ValueKey(redemption.id),
+                    padding: EdgeInsets.only(bottom: 12.h),
+                    child: FadeSlideIn(
+                      delay: Duration(milliseconds: 70 * min(i, 6)),
+                      child: TransactionCard(
+                        redemption: redemption,
+                        branchName: branchNames[redemption.branchId],
+                        onTap: () => onOpen(redemption),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        }(),
     };
 
     return AnimatedSwitcher(
@@ -124,24 +162,6 @@ class TransactionList extends StatelessWidget {
         children: [...previous, if (current != null) current],
       ),
       child: child,
-    );
-  }
-}
-
-/// Red area with a bin, revealed while swiping a card away.
-class _DeleteBackground extends StatelessWidget {
-  const _DeleteBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: AlignmentDirectional.centerEnd,
-      padding: EdgeInsetsDirectional.only(end: 24.w),
-      decoration: BoxDecoration(
-        color: AppColors.error,
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: Icon(Icons.delete_outline, color: AppColors.white, size: 26.w),
     );
   }
 }

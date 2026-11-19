@@ -9,12 +9,12 @@ import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/errors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
+import '../../../shared/widgets/otp_input.dart';
+import '../../../shared/widgets/resend_code_row.dart';
 import '../logic/confirm_email_cubit.dart';
 import '../widget/code_sent_text.dart';
 import '../widget/confirm_button.dart';
 import '../widget/confirm_email_header.dart';
-import '../widget/otp_input.dart';
-import '../widget/resend_code_row.dart';
 
 /// Confirms a new account with the 6-digit code the API emailed, then
 /// opens the app signed in.

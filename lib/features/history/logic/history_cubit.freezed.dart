@@ -12,17 +12,11 @@ part of 'history_cubit.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$HistoryState implements DiagnosticableTreeMixin {
+mixin _$HistoryState {
 
 
 
 
-@override
-void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-  properties
-    ..add(DiagnosticsProperty('type', 'HistoryState'))
-    ;
-}
 
 @override
 bool operator ==(Object other) {
@@ -34,7 +28,7 @@ bool operator ==(Object other) {
 int get hashCode => runtimeType.hashCode;
 
 @override
-String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+String toString() {
   return 'HistoryState()';
 }
 
@@ -131,13 +125,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<TransactionModel> transactions,  String query)?  loaded,TResult Function()?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<RedemptionModel> redemptions,  DateTime? date,  int page,  bool hasMore,  int total,  bool loadingMore,  bool loadMoreFailed,  bool filtering,  String query,  Set<String> busy)?  loaded,TResult Function( Object error)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HistoryInitial() when initial != null:
 return initial();case HistoryLoading() when loading != null:
 return loading();case HistoryLoaded() when loaded != null:
-return loaded(_that.transactions,_that.query);case HistoryError() when error != null:
-return error();case _:
+return loaded(_that.redemptions,_that.date,_that.page,_that.hasMore,_that.total,_that.loadingMore,_that.loadMoreFailed,_that.filtering,_that.query,_that.busy);case HistoryError() when error != null:
+return error(_that.error);case _:
   return orElse();
 
 }
@@ -155,13 +149,13 @@ return error();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<TransactionModel> transactions,  String query)  loaded,required TResult Function()  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<RedemptionModel> redemptions,  DateTime? date,  int page,  bool hasMore,  int total,  bool loadingMore,  bool loadMoreFailed,  bool filtering,  String query,  Set<String> busy)  loaded,required TResult Function( Object error)  error,}) {final _that = this;
 switch (_that) {
 case HistoryInitial():
 return initial();case HistoryLoading():
 return loading();case HistoryLoaded():
-return loaded(_that.transactions,_that.query);case HistoryError():
-return error();}
+return loaded(_that.redemptions,_that.date,_that.page,_that.hasMore,_that.total,_that.loadingMore,_that.loadMoreFailed,_that.filtering,_that.query,_that.busy);case HistoryError():
+return error(_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -175,13 +169,13 @@ return error();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<TransactionModel> transactions,  String query)?  loaded,TResult? Function()?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<RedemptionModel> redemptions,  DateTime? date,  int page,  bool hasMore,  int total,  bool loadingMore,  bool loadMoreFailed,  bool filtering,  String query,  Set<String> busy)?  loaded,TResult? Function( Object error)?  error,}) {final _that = this;
 switch (_that) {
 case HistoryInitial() when initial != null:
 return initial();case HistoryLoading() when loading != null:
 return loading();case HistoryLoaded() when loaded != null:
-return loaded(_that.transactions,_that.query);case HistoryError() when error != null:
-return error();case _:
+return loaded(_that.redemptions,_that.date,_that.page,_that.hasMore,_that.total,_that.loadingMore,_that.loadMoreFailed,_that.filtering,_that.query,_that.busy);case HistoryError() when error != null:
+return error(_that.error);case _:
   return null;
 
 }
@@ -192,7 +186,7 @@ return error();case _:
 /// @nodoc
 
 
-class HistoryInitial with DiagnosticableTreeMixin implements HistoryState {
+class HistoryInitial implements HistoryState {
   const HistoryInitial();
   
 
@@ -200,12 +194,6 @@ class HistoryInitial with DiagnosticableTreeMixin implements HistoryState {
 
 
 
-@override
-void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-  properties
-    ..add(DiagnosticsProperty('type', 'HistoryState.initial'))
-    ;
-}
 
 @override
 bool operator ==(Object other) {
@@ -217,7 +205,7 @@ bool operator ==(Object other) {
 int get hashCode => runtimeType.hashCode;
 
 @override
-String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+String toString() {
   return 'HistoryState.initial()';
 }
 
@@ -230,7 +218,7 @@ String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
 /// @nodoc
 
 
-class HistoryLoading with DiagnosticableTreeMixin implements HistoryState {
+class HistoryLoading implements HistoryState {
   const HistoryLoading();
   
 
@@ -238,12 +226,6 @@ class HistoryLoading with DiagnosticableTreeMixin implements HistoryState {
 
 
 
-@override
-void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-  properties
-    ..add(DiagnosticsProperty('type', 'HistoryState.loading'))
-    ;
-}
 
 @override
 bool operator ==(Object other) {
@@ -255,7 +237,7 @@ bool operator ==(Object other) {
 int get hashCode => runtimeType.hashCode;
 
 @override
-String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+String toString() {
   return 'HistoryState.loading()';
 }
 
@@ -268,18 +250,33 @@ String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
 /// @nodoc
 
 
-class HistoryLoaded with DiagnosticableTreeMixin implements HistoryState {
-  const HistoryLoaded({required final  List<TransactionModel> transactions, this.query = ''}): _transactions = transactions;
+class HistoryLoaded implements HistoryState {
+  const HistoryLoaded({required final  List<RedemptionModel> redemptions, this.date, this.page = 1, this.hasMore = false, this.total = 0, this.loadingMore = false, this.loadMoreFailed = false, this.filtering = false, this.query = '', final  Set<String> busy = const <String>{}}): _redemptions = redemptions,_busy = busy;
   
 
- final  List<TransactionModel> _transactions;
- List<TransactionModel> get transactions {
-  if (_transactions is EqualUnmodifiableListView) return _transactions;
+ final  List<RedemptionModel> _redemptions;
+ List<RedemptionModel> get redemptions {
+  if (_redemptions is EqualUnmodifiableListView) return _redemptions;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_transactions);
+  return EqualUnmodifiableListView(_redemptions);
 }
 
+ final  DateTime? date;
+@JsonKey() final  int page;
+@JsonKey() final  bool hasMore;
+@JsonKey() final  int total;
+@JsonKey() final  bool loadingMore;
+@JsonKey() final  bool loadMoreFailed;
+/// Another day's history is loading.
+@JsonKey() final  bool filtering;
 @JsonKey() final  String query;
+ final  Set<String> _busy;
+@JsonKey() Set<String> get busy {
+  if (_busy is EqualUnmodifiableSetView) return _busy;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_busy);
+}
+
 
 /// Create a copy of HistoryState
 /// with the given fields replaced by the non-null parameter values.
@@ -288,25 +285,19 @@ class HistoryLoaded with DiagnosticableTreeMixin implements HistoryState {
 $HistoryLoadedCopyWith<HistoryLoaded> get copyWith => _$HistoryLoadedCopyWithImpl<HistoryLoaded>(this, _$identity);
 
 
-@override
-void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-  properties
-    ..add(DiagnosticsProperty('type', 'HistoryState.loaded'))
-    ..add(DiagnosticsProperty('transactions', transactions))..add(DiagnosticsProperty('query', query));
-}
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryLoaded&&const DeepCollectionEquality().equals(other._transactions, _transactions)&&(identical(other.query, query) || other.query == query));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryLoaded&&const DeepCollectionEquality().equals(other._redemptions, _redemptions)&&(identical(other.date, date) || other.date == date)&&(identical(other.page, page) || other.page == page)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.total, total) || other.total == total)&&(identical(other.loadingMore, loadingMore) || other.loadingMore == loadingMore)&&(identical(other.loadMoreFailed, loadMoreFailed) || other.loadMoreFailed == loadMoreFailed)&&(identical(other.filtering, filtering) || other.filtering == filtering)&&(identical(other.query, query) || other.query == query)&&const DeepCollectionEquality().equals(other._busy, _busy));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_transactions),query);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_redemptions),date,page,hasMore,total,loadingMore,loadMoreFailed,filtering,query,const DeepCollectionEquality().hash(_busy));
 
 @override
-String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'HistoryState.loaded(transactions: $transactions, query: $query)';
+String toString() {
+  return 'HistoryState.loaded(redemptions: $redemptions, date: $date, page: $page, hasMore: $hasMore, total: $total, loadingMore: $loadingMore, loadMoreFailed: $loadMoreFailed, filtering: $filtering, query: $query, busy: $busy)';
 }
 
 
@@ -317,7 +308,7 @@ abstract mixin class $HistoryLoadedCopyWith<$Res> implements $HistoryStateCopyWi
   factory $HistoryLoadedCopyWith(HistoryLoaded value, $Res Function(HistoryLoaded) _then) = _$HistoryLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<TransactionModel> transactions, String query
+ List<RedemptionModel> redemptions, DateTime? date, int page, bool hasMore, int total, bool loadingMore, bool loadMoreFailed, bool filtering, String query, Set<String> busy
 });
 
 
@@ -334,11 +325,19 @@ class _$HistoryLoadedCopyWithImpl<$Res>
 
 /// Create a copy of HistoryState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? transactions = null,Object? query = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? redemptions = null,Object? date = freezed,Object? page = null,Object? hasMore = null,Object? total = null,Object? loadingMore = null,Object? loadMoreFailed = null,Object? filtering = null,Object? query = null,Object? busy = null,}) {
   return _then(HistoryLoaded(
-transactions: null == transactions ? _self._transactions : transactions // ignore: cast_nullable_to_non_nullable
-as List<TransactionModel>,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
-as String,
+redemptions: null == redemptions ? _self._redemptions : redemptions // ignore: cast_nullable_to_non_nullable
+as List<RedemptionModel>,date: freezed == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as DateTime?,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
+as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,loadingMore: null == loadingMore ? _self.loadingMore : loadingMore // ignore: cast_nullable_to_non_nullable
+as bool,loadMoreFailed: null == loadMoreFailed ? _self.loadMoreFailed : loadMoreFailed // ignore: cast_nullable_to_non_nullable
+as bool,filtering: null == filtering ? _self.filtering : filtering // ignore: cast_nullable_to_non_nullable
+as bool,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
+as String,busy: null == busy ? _self._busy : busy // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 
@@ -348,39 +347,66 @@ as String,
 /// @nodoc
 
 
-class HistoryError with DiagnosticableTreeMixin implements HistoryState {
-  const HistoryError();
+class HistoryError implements HistoryState {
+  const HistoryError(this.error);
   
 
+ final  Object error;
+
+/// Create a copy of HistoryState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$HistoryErrorCopyWith<HistoryError> get copyWith => _$HistoryErrorCopyWithImpl<HistoryError>(this, _$identity);
 
 
-
-
-@override
-void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-  properties
-    ..add(DiagnosticsProperty('type', 'HistoryState.error'))
-    ;
-}
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryError);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryError&&const DeepCollectionEquality().equals(other.error, error));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(error));
 
 @override
-String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'HistoryState.error()';
+String toString() {
+  return 'HistoryState.error(error: $error)';
 }
 
 
 }
 
+/// @nodoc
+abstract mixin class $HistoryErrorCopyWith<$Res> implements $HistoryStateCopyWith<$Res> {
+  factory $HistoryErrorCopyWith(HistoryError value, $Res Function(HistoryError) _then) = _$HistoryErrorCopyWithImpl;
+@useResult
+$Res call({
+ Object error
+});
 
 
+
+
+}
+/// @nodoc
+class _$HistoryErrorCopyWithImpl<$Res>
+    implements $HistoryErrorCopyWith<$Res> {
+  _$HistoryErrorCopyWithImpl(this._self, this._then);
+
+  final HistoryError _self;
+  final $Res Function(HistoryError) _then;
+
+/// Create a copy of HistoryState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? error = null,}) {
+  return _then(HistoryError(
+null == error ? _self.error : error ,
+  ));
+}
+
+
+}
 
 // dart format on

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../shared/utils/localization/app_ localization.dart';
+import '../../products/model/product_model.dart';
 import 'category_chip.dart';
 
 /// Scrollable row of category filters, starting with "All".
@@ -13,15 +14,15 @@ class CategoryFilter extends StatelessWidget {
     required this.onSelected,
   });
 
-  final List<String> categories;
+  final List<ProductCategoryModel> categories;
 
-  /// Null means "All".
-  final String? selected;
-  final ValueChanged<String?> onSelected;
+  /// The selected category's id; null means "All".
+  final int? selected;
+  final ValueChanged<int?> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final items = <String?>[null, ...categories];
+    final items = <ProductCategoryModel?>[null, ...categories];
 
     return SizedBox(
       height: 40.h,
@@ -33,10 +34,10 @@ class CategoryFilter extends StatelessWidget {
         itemBuilder: (context, i) => Center(
           child: CategoryChip(
             label:
-                items[i] ??
+                items[i]?.name ??
                 AppLocalization.translateKey(context, 'all_categories'),
-            selected: items[i] == selected,
-            onTap: () => onSelected(items[i]),
+            selected: items[i]?.id == selected,
+            onTap: () => onSelected(items[i]?.id),
           ),
         ),
       ),

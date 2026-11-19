@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../../core/constant/constant.dart';
+import '../../../core/constant/routes.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
@@ -21,7 +22,10 @@ import 'remember_me_row.dart';
 
 /// The white card with the sign-in form.
 class LoginCard extends StatefulWidget {
-  const LoginCard({super.key});
+  const LoginCard({super.key, this.initialEmail = ''});
+
+  /// E.g. the email whose password was just changed.
+  final String initialEmail;
 
   @override
   State<LoginCard> createState() => _LoginCardState();
@@ -29,7 +33,7 @@ class LoginCard extends StatefulWidget {
 
 class _LoginCardState extends State<LoginCard> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
   bool _remember = false;
 
@@ -124,8 +128,12 @@ class _LoginCardState extends State<LoginCard> {
               RememberMeRow(
                 remember: _remember,
                 onRememberChanged: (value) => setState(() => _remember = value),
-                // TODO: the API has forgot-password; add its screens.
-                onForgotPassword: _comingSoon,
+                // Takes the email already typed here.
+                onForgotPassword: () => Navigator.pushNamed(
+                  context,
+                  Routes.forgotPassword,
+                  arguments: _email.text.trim(),
+                ),
               ),
               SizedBox(height: 24.h),
               GradientButton(

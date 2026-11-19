@@ -1,31 +1,70 @@
+import '../../../shared/utils/errors.dart';
+import '../../../shared/utils/paginated.dart';
+import '../../discounts/model/discount_model.dart';
+import '../../discounts/model/discounts_repository.dart';
+import '../../history/model/redemption_model.dart';
+import '../../products/model/product_model.dart';
+import '../../products/model/products_repository.dart';
+import '../../profile/model/profile_repository.dart';
 import 'member_model.dart';
+import 'member_validation_api.dart';
+import 'redemption_input_model.dart';
 
+/// Checks member cards and applies discounts, in the branch the partner
+/// works in (from [ProfileRepository]). Every method throws an
+/// ApiException when the API refuses or can't be reached (of type noBranch
+/// when the store has no active branch).
 class MemberValidationRepository {
-  /// The member who owns the card [code], with their offers.
-  // TODO: get the member from the API (DioHelper + Endpoints) instead of fake
-  // data; every code returns the same member for now.
-  Future<MemberModel> getMember(String code) async {
-    // Feels like a network call, so the loading animation is visible.
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    return MemberModel.fromJson({..._fakeMember, 'id': code});
+  MemberValidationRepository(
+    this._api,
+    this._store,
+    this._discounts,
+    this._products,
+  );
+
+  final MemberValidationApi _api;
+  final ProfileRepository _store;
+  final DiscountsRepository _discounts;
+  final ProductsRepository _products;
+
+  /// The member of the card [cardCode] (20 digits), if their membership is
+  /// paid.
+  Future<MemberModel> verify(String cardCode) async {
+    final branchId = await _store.branchId();
+    final body = await sendRequest(
+      () => _api.verifyCard(branchId: branchId, cardCode: cardCode),
+    );
+    return MemberModel.fromJson(dataObject(body));
+  }
+
+  /// The store's discounts members can use now in this branch.
+  Future<List<DiscountModel>> usableDiscounts() async {
+    final branchId = await _store.branchId();
+    final discounts = await _discounts.getDiscounts();
+    return discounts.where((d) => d.usableAt(branchId)).toList();
+  }
+
+  Future<ProductModel> product(int id) => _products.getProduct(id);
+
+  /// Applies [offerId] to the member's purchase. A retry with the same
+  /// [idempotencyKey] returns the first result instead of applying it
+  /// twice.
+  Future<RedemptionModel> redeem({
+    required String idempotencyKey,
+    required String cardCode,
+    required int offerId,
+    required RedemptionInputModel input,
+  }) async {
+    final branchId = await _store.branchId();
+    final body = await sendRequest(
+      () => _api.redeem({
+        'idempotency_key': idempotencyKey,
+        'branch_id': branchId,
+        'card_code': cardCode,
+        'offer_id': offerId,
+        ...input.toJson(),
+      }),
+    );
+    return RedemptionModel.fromJson(dataObject(body));
   }
 }
-
-const _fakeMember = <String, dynamic>{
-  'name': 'Soundous Bel',
-  'status': 'member_subscriber',
-  'points': 1250,
-  'offers': [
-    {
-      'id': 'o1',
-      'title': 'offer_discount_10',
-      'description': 'offer_discount_10_hint',
-    },
-    {
-      'id': 'o2',
-      'title': 'offer_free_coffee',
-      'description': 'offer_free_coffee_hint',
-      'points_cost': 15,
-    },
-  ],
-};
