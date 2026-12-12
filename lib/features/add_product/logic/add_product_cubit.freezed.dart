@@ -12,12 +12,16 @@ part of 'add_product_cubit.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$AddProductState {
+mixin _$AddProductState implements DiagnosticableTreeMixin {
 
-/// The photo taken or picked; null while the live camera shows.
- String? get imagePath; bool get flashOn;/// Discount in percent; null until the partner picks one.
- int? get discount;/// Translation keys of the selected quick tags.
- Set<String> get tags;
+/// The new photo, taken or picked; null while there is none.
+ String? get imagePath;/// The edited product's photo, shown until a new one replaces it.
+ String? get photoUrl;/// The live camera shows although the product has a photo.
+ bool get retaking; bool get flashOn;/// A product category (GET categories); null when none is chosen.
+ int? get categoryId;/// The category's name, once known.
+ String? get categoryName;/// The product's tags, in order.
+ List<String> get tags;/// The product (then its photo) is being sent.
+ bool get saving;
 /// Create a copy of AddProductState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,19 +29,25 @@ mixin _$AddProductState {
 $AddProductStateCopyWith<AddProductState> get copyWith => _$AddProductStateCopyWithImpl<AddProductState>(this as AddProductState, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  properties
+    ..add(DiagnosticsProperty('type', 'AddProductState'))
+    ..add(DiagnosticsProperty('imagePath', imagePath))..add(DiagnosticsProperty('photoUrl', photoUrl))..add(DiagnosticsProperty('retaking', retaking))..add(DiagnosticsProperty('flashOn', flashOn))..add(DiagnosticsProperty('categoryId', categoryId))..add(DiagnosticsProperty('categoryName', categoryName))..add(DiagnosticsProperty('tags', tags))..add(DiagnosticsProperty('saving', saving));
+}
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddProductState&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.flashOn, flashOn) || other.flashOn == flashOn)&&(identical(other.discount, discount) || other.discount == discount)&&const DeepCollectionEquality().equals(other.tags, tags));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddProductState&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.retaking, retaking) || other.retaking == retaking)&&(identical(other.flashOn, flashOn) || other.flashOn == flashOn)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.saving, saving) || other.saving == saving));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,imagePath,flashOn,discount,const DeepCollectionEquality().hash(tags));
+int get hashCode => Object.hash(runtimeType,imagePath,photoUrl,retaking,flashOn,categoryId,categoryName,const DeepCollectionEquality().hash(tags),saving);
 
 @override
-String toString() {
-  return 'AddProductState(imagePath: $imagePath, flashOn: $flashOn, discount: $discount, tags: $tags)';
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+  return 'AddProductState(imagePath: $imagePath, photoUrl: $photoUrl, retaking: $retaking, flashOn: $flashOn, categoryId: $categoryId, categoryName: $categoryName, tags: $tags, saving: $saving)';
 }
 
 
@@ -48,7 +58,7 @@ abstract mixin class $AddProductStateCopyWith<$Res>  {
   factory $AddProductStateCopyWith(AddProductState value, $Res Function(AddProductState) _then) = _$AddProductStateCopyWithImpl;
 @useResult
 $Res call({
- String? imagePath, bool flashOn, int? discount, Set<String> tags
+ String? imagePath, String? photoUrl, bool retaking, bool flashOn, int? categoryId, String? categoryName, List<String> tags, bool saving
 });
 
 
@@ -65,13 +75,17 @@ class _$AddProductStateCopyWithImpl<$Res>
 
 /// Create a copy of AddProductState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? imagePath = freezed,Object? flashOn = null,Object? discount = freezed,Object? tags = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? imagePath = freezed,Object? photoUrl = freezed,Object? retaking = null,Object? flashOn = null,Object? categoryId = freezed,Object? categoryName = freezed,Object? tags = null,Object? saving = null,}) {
   return _then(_self.copyWith(
 imagePath: freezed == imagePath ? _self.imagePath : imagePath // ignore: cast_nullable_to_non_nullable
-as String?,flashOn: null == flashOn ? _self.flashOn : flashOn // ignore: cast_nullable_to_non_nullable
-as bool,discount: freezed == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
-as int?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
-as Set<String>,
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String?,retaking: null == retaking ? _self.retaking : retaking // ignore: cast_nullable_to_non_nullable
+as bool,flashOn: null == flashOn ? _self.flashOn : flashOn // ignore: cast_nullable_to_non_nullable
+as bool,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as int?,categoryName: freezed == categoryName ? _self.categoryName : categoryName // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -153,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? imagePath,  bool flashOn,  int? discount,  Set<String> tags)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? imagePath,  String? photoUrl,  bool retaking,  bool flashOn,  int? categoryId,  String? categoryName,  List<String> tags,  bool saving)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AddProductState() when $default != null:
-return $default(_that.imagePath,_that.flashOn,_that.discount,_that.tags);case _:
+return $default(_that.imagePath,_that.photoUrl,_that.retaking,_that.flashOn,_that.categoryId,_that.categoryName,_that.tags,_that.saving);case _:
   return orElse();
 
 }
@@ -174,10 +188,10 @@ return $default(_that.imagePath,_that.flashOn,_that.discount,_that.tags);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? imagePath,  bool flashOn,  int? discount,  Set<String> tags)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? imagePath,  String? photoUrl,  bool retaking,  bool flashOn,  int? categoryId,  String? categoryName,  List<String> tags,  bool saving)  $default,) {final _that = this;
 switch (_that) {
 case _AddProductState():
-return $default(_that.imagePath,_that.flashOn,_that.discount,_that.tags);}
+return $default(_that.imagePath,_that.photoUrl,_that.retaking,_that.flashOn,_that.categoryId,_that.categoryName,_that.tags,_that.saving);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -191,10 +205,10 @@ return $default(_that.imagePath,_that.flashOn,_that.discount,_that.tags);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? imagePath,  bool flashOn,  int? discount,  Set<String> tags)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? imagePath,  String? photoUrl,  bool retaking,  bool flashOn,  int? categoryId,  String? categoryName,  List<String> tags,  bool saving)?  $default,) {final _that = this;
 switch (_that) {
 case _AddProductState() when $default != null:
-return $default(_that.imagePath,_that.flashOn,_that.discount,_that.tags);case _:
+return $default(_that.imagePath,_that.photoUrl,_that.retaking,_that.flashOn,_that.categoryId,_that.categoryName,_that.tags,_that.saving);case _:
   return null;
 
 }
@@ -205,24 +219,32 @@ return $default(_that.imagePath,_that.flashOn,_that.discount,_that.tags);case _:
 /// @nodoc
 
 
-class _AddProductState implements AddProductState {
-  const _AddProductState({this.imagePath, this.flashOn = false, this.discount, final  Set<String> tags = const <String>{}}): _tags = tags;
+class _AddProductState extends AddProductState with DiagnosticableTreeMixin {
+  const _AddProductState({this.imagePath, this.photoUrl, this.retaking = false, this.flashOn = false, this.categoryId, this.categoryName, final  List<String> tags = const <String>[], this.saving = false}): _tags = tags,super._();
   
 
-/// The photo taken or picked; null while the live camera shows.
+/// The new photo, taken or picked; null while there is none.
 @override final  String? imagePath;
+/// The edited product's photo, shown until a new one replaces it.
+@override final  String? photoUrl;
+/// The live camera shows although the product has a photo.
+@override@JsonKey() final  bool retaking;
 @override@JsonKey() final  bool flashOn;
-/// Discount in percent; null until the partner picks one.
-@override final  int? discount;
-/// Translation keys of the selected quick tags.
- final  Set<String> _tags;
-/// Translation keys of the selected quick tags.
-@override@JsonKey() Set<String> get tags {
-  if (_tags is EqualUnmodifiableSetView) return _tags;
+/// A product category (GET categories); null when none is chosen.
+@override final  int? categoryId;
+/// The category's name, once known.
+@override final  String? categoryName;
+/// The product's tags, in order.
+ final  List<String> _tags;
+/// The product's tags, in order.
+@override@JsonKey() List<String> get tags {
+  if (_tags is EqualUnmodifiableListView) return _tags;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableSetView(_tags);
+  return EqualUnmodifiableListView(_tags);
 }
 
+/// The product (then its photo) is being sent.
+@override@JsonKey() final  bool saving;
 
 /// Create a copy of AddProductState
 /// with the given fields replaced by the non-null parameter values.
@@ -231,19 +253,25 @@ class _AddProductState implements AddProductState {
 _$AddProductStateCopyWith<_AddProductState> get copyWith => __$AddProductStateCopyWithImpl<_AddProductState>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  properties
+    ..add(DiagnosticsProperty('type', 'AddProductState'))
+    ..add(DiagnosticsProperty('imagePath', imagePath))..add(DiagnosticsProperty('photoUrl', photoUrl))..add(DiagnosticsProperty('retaking', retaking))..add(DiagnosticsProperty('flashOn', flashOn))..add(DiagnosticsProperty('categoryId', categoryId))..add(DiagnosticsProperty('categoryName', categoryName))..add(DiagnosticsProperty('tags', tags))..add(DiagnosticsProperty('saving', saving));
+}
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddProductState&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.flashOn, flashOn) || other.flashOn == flashOn)&&(identical(other.discount, discount) || other.discount == discount)&&const DeepCollectionEquality().equals(other._tags, _tags));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddProductState&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.retaking, retaking) || other.retaking == retaking)&&(identical(other.flashOn, flashOn) || other.flashOn == flashOn)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.saving, saving) || other.saving == saving));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,imagePath,flashOn,discount,const DeepCollectionEquality().hash(_tags));
+int get hashCode => Object.hash(runtimeType,imagePath,photoUrl,retaking,flashOn,categoryId,categoryName,const DeepCollectionEquality().hash(_tags),saving);
 
 @override
-String toString() {
-  return 'AddProductState(imagePath: $imagePath, flashOn: $flashOn, discount: $discount, tags: $tags)';
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+  return 'AddProductState(imagePath: $imagePath, photoUrl: $photoUrl, retaking: $retaking, flashOn: $flashOn, categoryId: $categoryId, categoryName: $categoryName, tags: $tags, saving: $saving)';
 }
 
 
@@ -254,7 +282,7 @@ abstract mixin class _$AddProductStateCopyWith<$Res> implements $AddProductState
   factory _$AddProductStateCopyWith(_AddProductState value, $Res Function(_AddProductState) _then) = __$AddProductStateCopyWithImpl;
 @override @useResult
 $Res call({
- String? imagePath, bool flashOn, int? discount, Set<String> tags
+ String? imagePath, String? photoUrl, bool retaking, bool flashOn, int? categoryId, String? categoryName, List<String> tags, bool saving
 });
 
 
@@ -271,13 +299,17 @@ class __$AddProductStateCopyWithImpl<$Res>
 
 /// Create a copy of AddProductState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? imagePath = freezed,Object? flashOn = null,Object? discount = freezed,Object? tags = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? imagePath = freezed,Object? photoUrl = freezed,Object? retaking = null,Object? flashOn = null,Object? categoryId = freezed,Object? categoryName = freezed,Object? tags = null,Object? saving = null,}) {
   return _then(_AddProductState(
 imagePath: freezed == imagePath ? _self.imagePath : imagePath // ignore: cast_nullable_to_non_nullable
-as String?,flashOn: null == flashOn ? _self.flashOn : flashOn // ignore: cast_nullable_to_non_nullable
-as bool,discount: freezed == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
-as int?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
-as Set<String>,
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String?,retaking: null == retaking ? _self.retaking : retaking // ignore: cast_nullable_to_non_nullable
+as bool,flashOn: null == flashOn ? _self.flashOn : flashOn // ignore: cast_nullable_to_non_nullable
+as bool,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as int?,categoryName: freezed == categoryName ? _self.categoryName : categoryName // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

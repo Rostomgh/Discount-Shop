@@ -5,17 +5,19 @@ import 'package:showcaseview/showcaseview.dart';
 import 'package:toastification/toastification.dart';
 
 import 'core/constant/theme/theme.dart';
+import 'features/auth/model/auth_repository.dart';
 import 'features/discounts/logic/discounts_cubit.dart';
 import 'features/discounts/model/discounts_repository.dart';
 import 'features/history/logic/history_cubit.dart';
 import 'features/history/model/history_repository.dart';
 import 'features/home/logic/home_cubit.dart';
-import 'features/home/model/home_repository.dart';
 import 'features/navigation/logic/navigation_cubit.dart';
 import 'features/profile/logic/profile_cubit.dart';
+import 'features/products/model/products_repository.dart';
 import 'features/profile/model/profile_repository.dart';
 import 'features/scanner/logic/scanner_cubit.dart';
 import 'logic/lang_cubit/lang_cubit.dart';
+import 'logic/user_cubit/user_cubit.dart';
 import 'shared/utils/app_router.dart';
 import 'shared/utils/dep_inj.dart';
 import 'shared/utils/dio_helper.dart';
@@ -59,14 +61,21 @@ class _MyAppState extends State<MyApp> {
           providers: [
             // Add your feature cubits here as you build them.
             BlocProvider(create: (_) => LangCubit()..onInit()),
-            BlocProvider(create: (_) => NavigationCubit()),
+            // The signed-in account; loaded by NavigationScreen.
             BlocProvider(
-              create: (_) => HomeCubit(DepInj.locator<HomeRepository>()),
+              create: (_) => UserCubit(DepInj.locator<AuthRepository>()),
+            ),
+            BlocProvider(create: (_) => NavigationCubit()),
+            // The store's products, from the API.
+            BlocProvider(
+              create: (_) => HomeCubit(DepInj.locator<ProductsRepository>()),
             ),
             BlocProvider(
               create: (_) => HistoryCubit(DepInj.locator<HistoryRepository>()),
             ),
             BlocProvider(create: (_) => ScannerCubit()),
+            // The partner's store, from GET store/context then
+            // store/shops/{shop}.
             BlocProvider(
               create: (_) => ProfileCubit(DepInj.locator<ProfileRepository>()),
             ),

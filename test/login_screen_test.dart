@@ -1,4 +1,5 @@
 import 'package:discount_shop/core/constant/routes.dart';
+import 'package:discount_shop/features/confirm_email/screen/confirm_email_screen.dart';
 import 'package:discount_shop/features/login/screen/login_screen.dart';
 import 'package:discount_shop/features/register/screen/register_screen.dart';
 import 'package:discount_shop/shared/utils/persist_data.dart';
@@ -174,6 +175,135 @@ void main() {
       findsOneWidget,
     );
     await waitForToasts(tester);
+  });
+
+  // An account that left before confirming its email can't sign in ("invalid
+  // credentials") until it does: the login offers a new code.
+  group('an email not confirmed yet', () {
+    final newCode = find.text('Recevoir un nouveau code');
+
+    /// Signs in with [email] and a password the API refuses.
+    Future<void> refused(
+      WidgetTester tester, {
+      String email = 'amina@example.com',
+    }) async {
+      useDesignScreen();
+      addTearDown(tester.view.reset);
+      api.answers['login'] = validationError({
+        'email': 'Identifiants invalides.',
+      });
+      await tester.pumpWidget(testApp(Routes.login));
+      await tester.pumpAndSettle();
+      await _fill(tester, email, 'secret123');
+      await _signIn(tester);
+      await waitForToasts(tester);
+    }
+
+    Future<void> askNewCode(WidgetTester tester) async {
+      await tester.ensureVisible(newCode);
+      await tester.pumpAndSettle();
+      await tester.tap(newCode);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the link appears once the credentials are refused', (
+      tester,
+    ) async {
+      useDesignScreen();
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(testApp(Routes.login));
+      await tester.pumpAndSettle();
+      expect(newCode, findsNothing);
+
+      // Not for a connection problem.
+      await _fill(tester, 'amina@example.com', 'secret123');
+      api.answers['login'] = noConnection();
+      await _signIn(tester);
+      await waitForToasts(tester);
+      expect(newCode, findsNothing);
+
+      api.answers['login'] = validationError({
+        'email': 'Identifiants invalides.',
+      });
+      await _signIn(tester);
+      await waitForToasts(tester);
+      expect(find.text('Email pas encore confirmé ?'), findsOneWidget);
+      expect(newCode, findsOneWidget);
+    });
+
+    testWidgets('sends a new code and opens the confirmation with it', (
+      tester,
+    ) async {
+      await refused(tester);
+      api.answers['registrationCode'] = apiResponse(200, {
+        'challenge_id': 'c-2',
+        'message': 'If signup verification is pending, a code will be sent.',
+      });
+
+      await askNewCode(tester);
+
+      expect(api.sent('registrationCode'), 'amina@example.com');
+      expect(
+        find.text(
+          'Si ce compte attend sa confirmation, un nouveau code a été '
+          'envoyé à son email.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ConfirmEmailScreen), findsOneWidget);
+      expect(
+        find.textContaining('amina@example.com', findRichText: true),
+        findsOneWidget,
+      );
+
+      // The code typed there goes with the new code's id.
+      api.answers['verify'] = apiResponse(200, {
+        'token': '1|abc',
+        'token_type': 'Bearer',
+      });
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CONFIRMER'));
+      await tester.pumpAndSettle();
+      final verify = api.sent('verify')! as Map<String, dynamic>;
+      expect(verify['challenge_id'], 'c-2');
+      expect(verify['code'], '123456');
+      await waitForToasts(tester);
+    });
+
+    testWidgets('a wrong email is said before anything is sent', (
+      tester,
+    ) async {
+      await refused(tester);
+      await tester.enterText(find.byType(TextFormField).at(0), 'amina@');
+
+      await askNewCode(tester);
+
+      expect(find.text('Entrez une adresse e-mail valide'), findsOneWidget);
+      expect(api.calls.where((c) => c.method == 'registrationCode'), isEmpty);
+      expect(find.byType(ConfirmEmailScreen), findsNothing);
+      await waitForToasts(tester);
+    });
+
+    testWidgets('a failed request stays on the login and says why', (
+      tester,
+    ) async {
+      await refused(tester);
+      api.answers['registrationCode'] = noConnection();
+
+      await askNewCode(tester);
+
+      expect(
+        find.text(
+          'Impossible de joindre le serveur. Vérifiez votre connexion internet.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ConfirmEmailScreen), findsNothing);
+      // It can be asked again.
+      expect(newCode, findsOneWidget);
+      await waitForToasts(tester);
+    });
   });
 
   testWidgets('"Devenir Partenaire" opens the account registration', (

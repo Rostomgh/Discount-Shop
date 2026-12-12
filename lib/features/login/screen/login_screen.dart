@@ -12,7 +12,10 @@ import '../widget/login_card.dart';
 import '../widget/login_header.dart';
 
 class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.email = ''});
+
+  /// Typed in the email field, e.g. after a new password was chosen.
+  final String email;
 
   void _onStateChanged(BuildContext context, LoginState state) {
     if (state is LoginSuccess) {
@@ -66,7 +69,7 @@ class LoginScreen extends StatelessWidget {
                                 24.w,
                                 bottomInset + 12.h,
                               ),
-                              child: const LoginCard(),
+                              child: LoginCard(initialEmail: email),
                             ),
                           ],
                         ),

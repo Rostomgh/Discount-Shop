@@ -131,13 +131,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<DiscountModel> discounts)?  loaded,TResult Function()?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<DiscountModel> discounts,  Set<int> busy)?  loaded,TResult Function( Object error)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DiscountsInitial() when initial != null:
 return initial();case DiscountsLoading() when loading != null:
 return loading();case DiscountsLoaded() when loaded != null:
-return loaded(_that.discounts);case DiscountsError() when error != null:
-return error();case _:
+return loaded(_that.discounts,_that.busy);case DiscountsError() when error != null:
+return error(_that.error);case _:
   return orElse();
 
 }
@@ -155,13 +155,13 @@ return error();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<DiscountModel> discounts)  loaded,required TResult Function()  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<DiscountModel> discounts,  Set<int> busy)  loaded,required TResult Function( Object error)  error,}) {final _that = this;
 switch (_that) {
 case DiscountsInitial():
 return initial();case DiscountsLoading():
 return loading();case DiscountsLoaded():
-return loaded(_that.discounts);case DiscountsError():
-return error();}
+return loaded(_that.discounts,_that.busy);case DiscountsError():
+return error(_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -175,13 +175,13 @@ return error();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<DiscountModel> discounts)?  loaded,TResult? Function()?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<DiscountModel> discounts,  Set<int> busy)?  loaded,TResult? Function( Object error)?  error,}) {final _that = this;
 switch (_that) {
 case DiscountsInitial() when initial != null:
 return initial();case DiscountsLoading() when loading != null:
 return loading();case DiscountsLoaded() when loaded != null:
-return loaded(_that.discounts);case DiscountsError() when error != null:
-return error();case _:
+return loaded(_that.discounts,_that.busy);case DiscountsError() when error != null:
+return error(_that.error);case _:
   return null;
 
 }
@@ -269,7 +269,7 @@ String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
 
 
 class DiscountsLoaded with DiagnosticableTreeMixin implements DiscountsState {
-  const DiscountsLoaded({required final  List<DiscountModel> discounts}): _discounts = discounts;
+  const DiscountsLoaded({required final  List<DiscountModel> discounts, final  Set<int> busy = const <int>{}}): _discounts = discounts,_busy = busy;
   
 
  final  List<DiscountModel> _discounts;
@@ -277,6 +277,13 @@ class DiscountsLoaded with DiagnosticableTreeMixin implements DiscountsState {
   if (_discounts is EqualUnmodifiableListView) return _discounts;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_discounts);
+}
+
+ final  Set<int> _busy;
+@JsonKey() Set<int> get busy {
+  if (_busy is EqualUnmodifiableSetView) return _busy;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_busy);
 }
 
 
@@ -291,21 +298,21 @@ $DiscountsLoadedCopyWith<DiscountsLoaded> get copyWith => _$DiscountsLoadedCopyW
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'DiscountsState.loaded'))
-    ..add(DiagnosticsProperty('discounts', discounts));
+    ..add(DiagnosticsProperty('discounts', discounts))..add(DiagnosticsProperty('busy', busy));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiscountsLoaded&&const DeepCollectionEquality().equals(other._discounts, _discounts));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiscountsLoaded&&const DeepCollectionEquality().equals(other._discounts, _discounts)&&const DeepCollectionEquality().equals(other._busy, _busy));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_discounts));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_discounts),const DeepCollectionEquality().hash(_busy));
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'DiscountsState.loaded(discounts: $discounts)';
+  return 'DiscountsState.loaded(discounts: $discounts, busy: $busy)';
 }
 
 
@@ -316,7 +323,7 @@ abstract mixin class $DiscountsLoadedCopyWith<$Res> implements $DiscountsStateCo
   factory $DiscountsLoadedCopyWith(DiscountsLoaded value, $Res Function(DiscountsLoaded) _then) = _$DiscountsLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<DiscountModel> discounts
+ List<DiscountModel> discounts, Set<int> busy
 });
 
 
@@ -333,10 +340,11 @@ class _$DiscountsLoadedCopyWithImpl<$Res>
 
 /// Create a copy of DiscountsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? discounts = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? discounts = null,Object? busy = null,}) {
   return _then(DiscountsLoaded(
 discounts: null == discounts ? _self._discounts : discounts // ignore: cast_nullable_to_non_nullable
-as List<DiscountModel>,
+as List<DiscountModel>,busy: null == busy ? _self._busy : busy // ignore: cast_nullable_to_non_nullable
+as Set<int>,
   ));
 }
 
@@ -347,38 +355,71 @@ as List<DiscountModel>,
 
 
 class DiscountsError with DiagnosticableTreeMixin implements DiscountsState {
-  const DiscountsError();
+  const DiscountsError(this.error);
   
 
+ final  Object error;
 
-
+/// Create a copy of DiscountsState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DiscountsErrorCopyWith<DiscountsError> get copyWith => _$DiscountsErrorCopyWithImpl<DiscountsError>(this, _$identity);
 
 
 @override
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'DiscountsState.error'))
-    ;
+    ..add(DiagnosticsProperty('error', error));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiscountsError);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiscountsError&&const DeepCollectionEquality().equals(other.error, error));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(error));
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'DiscountsState.error()';
+  return 'DiscountsState.error(error: $error)';
 }
 
 
 }
 
+/// @nodoc
+abstract mixin class $DiscountsErrorCopyWith<$Res> implements $DiscountsStateCopyWith<$Res> {
+  factory $DiscountsErrorCopyWith(DiscountsError value, $Res Function(DiscountsError) _then) = _$DiscountsErrorCopyWithImpl;
+@useResult
+$Res call({
+ Object error
+});
 
 
+
+
+}
+/// @nodoc
+class _$DiscountsErrorCopyWithImpl<$Res>
+    implements $DiscountsErrorCopyWith<$Res> {
+  _$DiscountsErrorCopyWithImpl(this._self, this._then);
+
+  final DiscountsError _self;
+  final $Res Function(DiscountsError) _then;
+
+/// Create a copy of DiscountsState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? error = null,}) {
+  return _then(DiscountsError(
+null == error ? _self.error : error ,
+  ));
+}
+
+
+}
 
 // dart format on

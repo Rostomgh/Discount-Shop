@@ -3,15 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/gradient_button.dart';
 
-/// "Validate access"; it slides in once an offer is picked.
+/// "Apply the discount"; it slides in once a discount is picked.
 class ValidateAccessButton extends StatelessWidget {
   const ValidateAccessButton({
     super.key,
     required this.visible,
+    this.isLoading = false,
     this.onPressed,
   });
 
   final bool visible;
+  final bool isLoading;
   final VoidCallback? onPressed;
 
   @override
@@ -30,7 +32,8 @@ class ValidateAccessButton extends StatelessWidget {
       ),
       child: visible
           ? GradientButton(
-              text: AppLocalization.translateKey(context, 'validate_access'),
+              text: AppLocalization.translateKey(context, 'apply_discount'),
+              isLoading: isLoading,
               onPressed: onPressed,
             )
           : const SizedBox.shrink(),

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:intl/intl.dart';
+
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
 import '../model/member_model.dart';
 
-/// Photo with the status badge, name, and how the card was checked.
+/// Initials with the membership badge, name, until when the membership is
+/// paid, and how the card was checked.
 class MemberProfile extends StatelessWidget {
   const MemberProfile({super.key, required this.member, required this.scanned});
 
@@ -19,6 +22,8 @@ class MemberProfile extends StatelessWidget {
   Widget build(BuildContext context) {
     String t(String key) => AppLocalization.translateKey(context, key);
     final avatarSize = 124.w;
+    final expiresAt = member.expiresAt;
+    final locale = Localizations.localeOf(context).toString();
 
     return Column(
       children: [
@@ -44,7 +49,10 @@ class MemberProfile extends StatelessWidget {
                 bottom: 0,
                 child: FadeSlideIn(
                   delay: const Duration(milliseconds: 250),
-                  child: _StatusBadge(text: t(member.status)),
+                  child: _StatusBadge(
+                    text: t('member_state_${member.state}'),
+                    warning: member.state != 'active',
+                  ),
                 ),
               ),
             ],
@@ -66,6 +74,22 @@ class MemberProfile extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              if (expiresAt != null) ...[
+                SizedBox(height: 4.h),
+                Text(
+                  t('member_valid_until').replaceAll(
+                    '{date}',
+                    (DateFormat.yMMMd(
+                      locale,
+                    )..useNativeDigits = false).format(expiresAt),
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 15.sp,
+                  ),
+                ),
+              ],
               SizedBox(height: 6.h),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -103,7 +127,7 @@ class MemberProfile extends StatelessWidget {
   }
 }
 
-/// Round photo with a blue ring; the initials when there is no photo.
+/// The member's initials in a blue circle with a white ring.
 class _Avatar extends StatelessWidget {
   const _Avatar({required this.member, required this.size});
 
@@ -123,8 +147,6 @@ class _Avatar extends StatelessWidget {
         ),
       ),
     );
-    final photoUrl = member.photoUrl;
-
     return Container(
       width: size,
       height: size,
@@ -149,33 +171,27 @@ class _Avatar extends StatelessWidget {
               colors: [AppColors.primaryLight, AppColors.primary],
             ),
           ),
-          child: photoUrl == null
-              ? initials
-              : Image.network(
-                  photoUrl,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (_, _, _) => initials,
-                ),
+          child: initials,
         ),
       ),
     );
   }
 }
 
-/// "Subscriber" pill under the photo.
+/// "Active member" pill under the initials; orange when the membership
+/// ends soon.
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.text});
+  const _StatusBadge({required this.text, this.warning = false});
 
   final String text;
+  final bool warning;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: warning ? AppColors.warning : AppColors.primary,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: AppColors.white, width: 2),
       ),

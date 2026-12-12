@@ -61,13 +61,14 @@ extension ProfileStatePatterns on ProfileState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProfileInitial value)?  initial,TResult Function( ProfileLoading value)?  loading,TResult Function( ProfileLoaded value)?  loaded,TResult Function( ProfileError value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProfileInitial value)?  initial,TResult Function( ProfileLoading value)?  loading,TResult Function( ProfileLoaded value)?  loaded,TResult Function( ProfileNoStore value)?  noStore,TResult Function( ProfileError value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ProfileInitial() when initial != null:
 return initial(_that);case ProfileLoading() when loading != null:
 return loading(_that);case ProfileLoaded() when loaded != null:
-return loaded(_that);case ProfileError() when error != null:
+return loaded(_that);case ProfileNoStore() when noStore != null:
+return noStore(_that);case ProfileError() when error != null:
 return error(_that);case _:
   return orElse();
 
@@ -86,13 +87,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProfileInitial value)  initial,required TResult Function( ProfileLoading value)  loading,required TResult Function( ProfileLoaded value)  loaded,required TResult Function( ProfileError value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProfileInitial value)  initial,required TResult Function( ProfileLoading value)  loading,required TResult Function( ProfileLoaded value)  loaded,required TResult Function( ProfileNoStore value)  noStore,required TResult Function( ProfileError value)  error,}){
 final _that = this;
 switch (_that) {
 case ProfileInitial():
 return initial(_that);case ProfileLoading():
 return loading(_that);case ProfileLoaded():
-return loaded(_that);case ProfileError():
+return loaded(_that);case ProfileNoStore():
+return noStore(_that);case ProfileError():
 return error(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -107,13 +109,14 @@ return error(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProfileInitial value)?  initial,TResult? Function( ProfileLoading value)?  loading,TResult? Function( ProfileLoaded value)?  loaded,TResult? Function( ProfileError value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProfileInitial value)?  initial,TResult? Function( ProfileLoading value)?  loading,TResult? Function( ProfileLoaded value)?  loaded,TResult? Function( ProfileNoStore value)?  noStore,TResult? Function( ProfileError value)?  error,}){
 final _that = this;
 switch (_that) {
 case ProfileInitial() when initial != null:
 return initial(_that);case ProfileLoading() when loading != null:
 return loading(_that);case ProfileLoaded() when loaded != null:
-return loaded(_that);case ProfileError() when error != null:
+return loaded(_that);case ProfileNoStore() when noStore != null:
+return noStore(_that);case ProfileError() when error != null:
 return error(_that);case _:
   return null;
 
@@ -131,13 +134,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( StoreModel store,  List<BranchModel> branches)?  loaded,TResult Function()?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( ShopModel shop,  StoreAccessModel access,  List<BranchModel> branches,  int? branchId)?  loaded,TResult Function()?  noStore,TResult Function( Object error)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ProfileInitial() when initial != null:
 return initial();case ProfileLoading() when loading != null:
 return loading();case ProfileLoaded() when loaded != null:
-return loaded(_that.store,_that.branches);case ProfileError() when error != null:
-return error();case _:
+return loaded(_that.shop,_that.access,_that.branches,_that.branchId);case ProfileNoStore() when noStore != null:
+return noStore();case ProfileError() when error != null:
+return error(_that.error);case _:
   return orElse();
 
 }
@@ -155,13 +159,14 @@ return error();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( StoreModel store,  List<BranchModel> branches)  loaded,required TResult Function()  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( ShopModel shop,  StoreAccessModel access,  List<BranchModel> branches,  int? branchId)  loaded,required TResult Function()  noStore,required TResult Function( Object error)  error,}) {final _that = this;
 switch (_that) {
 case ProfileInitial():
 return initial();case ProfileLoading():
 return loading();case ProfileLoaded():
-return loaded(_that.store,_that.branches);case ProfileError():
-return error();}
+return loaded(_that.shop,_that.access,_that.branches,_that.branchId);case ProfileNoStore():
+return noStore();case ProfileError():
+return error(_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -175,13 +180,14 @@ return error();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( StoreModel store,  List<BranchModel> branches)?  loaded,TResult? Function()?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( ShopModel shop,  StoreAccessModel access,  List<BranchModel> branches,  int? branchId)?  loaded,TResult? Function()?  noStore,TResult? Function( Object error)?  error,}) {final _that = this;
 switch (_that) {
 case ProfileInitial() when initial != null:
 return initial();case ProfileLoading() when loading != null:
 return loading();case ProfileLoaded() when loaded != null:
-return loaded(_that.store,_that.branches);case ProfileError() when error != null:
-return error();case _:
+return loaded(_that.shop,_that.access,_that.branches,_that.branchId);case ProfileNoStore() when noStore != null:
+return noStore();case ProfileError() when error != null:
+return error(_that.error);case _:
   return null;
 
 }
@@ -269,10 +275,11 @@ String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
 
 
 class ProfileLoaded with DiagnosticableTreeMixin implements ProfileState {
-  const ProfileLoaded({required this.store, required final  List<BranchModel> branches}): _branches = branches;
+  const ProfileLoaded({required this.shop, required this.access, required final  List<BranchModel> branches, this.branchId}): _branches = branches;
   
 
- final  StoreModel store;
+ final  ShopModel shop;
+ final  StoreAccessModel access;
  final  List<BranchModel> _branches;
  List<BranchModel> get branches {
   if (_branches is EqualUnmodifiableListView) return _branches;
@@ -280,6 +287,7 @@ class ProfileLoaded with DiagnosticableTreeMixin implements ProfileState {
   return EqualUnmodifiableListView(_branches);
 }
 
+ final  int? branchId;
 
 /// Create a copy of ProfileState
 /// with the given fields replaced by the non-null parameter values.
@@ -292,21 +300,21 @@ $ProfileLoadedCopyWith<ProfileLoaded> get copyWith => _$ProfileLoadedCopyWithImp
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'ProfileState.loaded'))
-    ..add(DiagnosticsProperty('store', store))..add(DiagnosticsProperty('branches', branches));
+    ..add(DiagnosticsProperty('shop', shop))..add(DiagnosticsProperty('access', access))..add(DiagnosticsProperty('branches', branches))..add(DiagnosticsProperty('branchId', branchId));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileLoaded&&(identical(other.store, store) || other.store == store)&&const DeepCollectionEquality().equals(other._branches, _branches));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileLoaded&&(identical(other.shop, shop) || other.shop == shop)&&(identical(other.access, access) || other.access == access)&&const DeepCollectionEquality().equals(other._branches, _branches)&&(identical(other.branchId, branchId) || other.branchId == branchId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,store,const DeepCollectionEquality().hash(_branches));
+int get hashCode => Object.hash(runtimeType,shop,access,const DeepCollectionEquality().hash(_branches),branchId);
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'ProfileState.loaded(store: $store, branches: $branches)';
+  return 'ProfileState.loaded(shop: $shop, access: $access, branches: $branches, branchId: $branchId)';
 }
 
 
@@ -317,7 +325,7 @@ abstract mixin class $ProfileLoadedCopyWith<$Res> implements $ProfileStateCopyWi
   factory $ProfileLoadedCopyWith(ProfileLoaded value, $Res Function(ProfileLoaded) _then) = _$ProfileLoadedCopyWithImpl;
 @useResult
 $Res call({
- StoreModel store, List<BranchModel> branches
+ ShopModel shop, StoreAccessModel access, List<BranchModel> branches, int? branchId
 });
 
 
@@ -334,11 +342,13 @@ class _$ProfileLoadedCopyWithImpl<$Res>
 
 /// Create a copy of ProfileState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? store = null,Object? branches = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? shop = null,Object? access = null,Object? branches = null,Object? branchId = freezed,}) {
   return _then(ProfileLoaded(
-store: null == store ? _self.store : store // ignore: cast_nullable_to_non_nullable
-as StoreModel,branches: null == branches ? _self._branches : branches // ignore: cast_nullable_to_non_nullable
-as List<BranchModel>,
+shop: null == shop ? _self.shop : shop // ignore: cast_nullable_to_non_nullable
+as ShopModel,access: null == access ? _self.access : access // ignore: cast_nullable_to_non_nullable
+as StoreAccessModel,branches: null == branches ? _self._branches : branches // ignore: cast_nullable_to_non_nullable
+as List<BranchModel>,branchId: freezed == branchId ? _self.branchId : branchId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -348,8 +358,8 @@ as List<BranchModel>,
 /// @nodoc
 
 
-class ProfileError with DiagnosticableTreeMixin implements ProfileState {
-  const ProfileError();
+class ProfileNoStore with DiagnosticableTreeMixin implements ProfileState {
+  const ProfileNoStore();
   
 
 
@@ -359,13 +369,13 @@ class ProfileError with DiagnosticableTreeMixin implements ProfileState {
 @override
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
-    ..add(DiagnosticsProperty('type', 'ProfileState.error'))
+    ..add(DiagnosticsProperty('type', 'ProfileState.noStore'))
     ;
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileError);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileNoStore);
 }
 
 
@@ -374,7 +384,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'ProfileState.error()';
+  return 'ProfileState.noStore()';
 }
 
 
@@ -382,5 +392,76 @@ String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
 
 
 
+
+/// @nodoc
+
+
+class ProfileError with DiagnosticableTreeMixin implements ProfileState {
+  const ProfileError(this.error);
+  
+
+ final  Object error;
+
+/// Create a copy of ProfileState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProfileErrorCopyWith<ProfileError> get copyWith => _$ProfileErrorCopyWithImpl<ProfileError>(this, _$identity);
+
+
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  properties
+    ..add(DiagnosticsProperty('type', 'ProfileState.error'))
+    ..add(DiagnosticsProperty('error', error));
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileError&&const DeepCollectionEquality().equals(other.error, error));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(error));
+
+@override
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
+  return 'ProfileState.error(error: $error)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProfileErrorCopyWith<$Res> implements $ProfileStateCopyWith<$Res> {
+  factory $ProfileErrorCopyWith(ProfileError value, $Res Function(ProfileError) _then) = _$ProfileErrorCopyWithImpl;
+@useResult
+$Res call({
+ Object error
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProfileErrorCopyWithImpl<$Res>
+    implements $ProfileErrorCopyWith<$Res> {
+  _$ProfileErrorCopyWithImpl(this._self, this._then);
+
+  final ProfileError _self;
+  final $Res Function(ProfileError) _then;
+
+/// Create a copy of ProfileState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? error = null,}) {
+  return _then(ProfileError(
+null == error ? _self.error : error ,
+  ));
+}
+
+
+}
 
 // dart format on

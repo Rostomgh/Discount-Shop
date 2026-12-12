@@ -14,7 +14,9 @@ class PersistData {
     final userId = await getId();
     if (userId != null) {
       await _secureStorage.write(
-          key: 'orderShowcaseShown_$userId', value: 'true');
+        key: 'orderShowcaseShown_$userId',
+        value: 'true',
+      );
     }
   }
 
@@ -95,6 +97,7 @@ class PersistData {
   static Future<void> saveStoreName(String storeName) async {
     await _secureStorage.write(key: 'storeName', value: storeName);
   }
+
   //
   static Future<void> persistAuthData({
     required String accessToken,
@@ -106,7 +109,9 @@ class PersistData {
     await _secureStorage.write(key: 'refresh-token', value: refreshToken);
     await _secureStorage.write(key: 'id', value: userId.toString());
     await _secureStorage.write(
-        key: 'token-expiry', value: expiryDate.toIso8601String());
+      key: 'token-expiry',
+      value: expiryDate.toIso8601String(),
+    );
   }
 
   static Future<void> persistTokens({
@@ -117,7 +122,9 @@ class PersistData {
     await _secureStorage.write(key: 'x-auth-token', value: accessToken);
     await _secureStorage.write(key: 'refresh-token', value: refreshToken);
     await _secureStorage.write(
-        key: 'token-expiry', value: expiryDate.toIso8601String());
+      key: 'token-expiry',
+      value: expiryDate.toIso8601String(),
+    );
   }
 
   static Future<String?> getAccessToken() async =>
@@ -143,7 +150,10 @@ class PersistData {
 
   /// Saves the API token of the partner who just signed in. A session that
   /// isn't remembered ends at the next app start (see [restoreSession]).
-  static Future<void> saveSession(String token, {required bool remember}) async {
+  static Future<void> saveSession(
+    String token, {
+    required bool remember,
+  }) async {
     await _secureStorage.write(key: 'x-auth-token', value: token);
     await _secureStorage.write(key: 'remember-me', value: '$remember');
   }
@@ -165,10 +175,19 @@ class PersistData {
       'token-expiry',
       'id',
       'remember-me',
+      'branch-id',
     ]) {
       await _secureStorage.delete(key: key);
     }
   }
+
+  /// The branch the partner works in (see "Change branch"); cards scanned
+  /// on this phone are checked and redeemed there.
+  static Future<void> saveBranchId(int id) =>
+      _secureStorage.write(key: 'branch-id', value: '$id');
+
+  static Future<int?> getBranchId() async =>
+      int.tryParse(await _secureStorage.read(key: 'branch-id') ?? '');
   //
 
   static Future<String?> get id async => await getId();

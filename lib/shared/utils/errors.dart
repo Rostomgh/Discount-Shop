@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -19,8 +21,24 @@ enum ApiErrorType {
   forbidden,
   notFound,
 
+  /// 409: the data changed on the server (e.g. an offer edited elsewhere),
+  /// or it already exists. The server's message says which.
+  conflict,
+
+  /// 503: a service the call needs isn't ready (e.g. the coin price of
+  /// redemptions isn't set by the administrator yet).
+  unavailable,
+
   /// 5xx.
   server,
+
+  /// Not sent by the server: the account has no store yet, so store calls
+  /// can't be made.
+  noStore,
+
+  /// Not sent by the server: the store has no branch the partner can work
+  /// in, and scanning a card needs one.
+  noBranch,
   unknown,
 }
 
@@ -65,6 +83,8 @@ class ApiException implements Exception {
       401 => ApiErrorType.unauthorized,
       403 => ApiErrorType.forbidden,
       404 => ApiErrorType.notFound,
+      409 => ApiErrorType.conflict,
+      503 => ApiErrorType.unavailable,
       >= 500 => ApiErrorType.server,
       _ => ApiErrorType.unknown,
     };
@@ -126,5 +146,42 @@ Future<Map<String, dynamic>> sendRequest(
   final body = response.data;
   if (body is Map<String, dynamic>) return body;
   // E.g. an HTML page from a proxy instead of the API's JSON.
+  throw ApiException(ApiErrorType.unknown, statusCode: status);
+}
+
+/// Sends [request], which gets a file (DioHelper.download), and returns its
+/// bytes. Throws an [ApiException] like [sendRequest]: the API's error
+/// answers are still JSON, read from the bytes.
+Future<Uint8List> sendDownload(
+  Future<Response<dynamic>> Function() request,
+) async {
+  final Response<dynamic> response;
+  try {
+    response = await request();
+  } on DioException catch (e) {
+    throw ApiException.fromDio(e);
+  }
+
+  final status = response.statusCode ?? 0;
+  final data = response.data;
+  if (status < 200 || status >= 300) {
+    Object? body;
+    if (data is List<int>) {
+      try {
+        body = jsonDecode(utf8.decode(data));
+      } on FormatException {
+        // Not JSON (e.g. a proxy's page): only the status tells why.
+      }
+    }
+    throw ApiException.fromResponse(
+      Response(
+        requestOptions: response.requestOptions,
+        statusCode: status,
+        data: body,
+      ),
+    );
+  }
+  if (data is Uint8List) return data;
+  if (data is List<int>) return Uint8List.fromList(data);
   throw ApiException(ApiErrorType.unknown, statusCode: status);
 }

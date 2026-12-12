@@ -26,6 +26,8 @@ class ScannerView extends StatefulWidget {
 
   /// A card was found; the frame turns green and the camera pauses.
   final bool found;
+
+  /// Called with each code the camera reads (not only member cards).
   final ValueChanged<String> onDetect;
 
   @override
@@ -33,9 +35,21 @@ class ScannerView extends StatefulWidget {
 }
 
 class _ScannerViewState extends State<ScannerView> with WidgetsBindingObserver {
+  // The member's app shows a QR code; printed cards or other apps may use a
+  // barcode with the same digits.
   final _controller = MobileScannerController(
     autoStart: false,
-    formats: const [BarcodeFormat.qrCode],
+    formats: const [
+      BarcodeFormat.qrCode,
+      BarcodeFormat.code128,
+      BarcodeFormat.code39,
+      BarcodeFormat.code93,
+      BarcodeFormat.codabar,
+      BarcodeFormat.itf14,
+      BarcodeFormat.dataMatrix,
+      BarcodeFormat.pdf417,
+      BarcodeFormat.aztec,
+    ],
   );
 
   bool _resumed = true;

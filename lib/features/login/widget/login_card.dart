@@ -5,7 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../../core/constant/constant.dart';
+import '../../../core/constant/routes.dart';
 import '../../../core/constant/theme/colors.dart';
+import '../../../shared/utils/errors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/utils/validators.dart';
@@ -14,6 +16,7 @@ import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/password_field.dart';
 import '../logic/login_cubit.dart';
 import 'become_partner_link.dart';
+import 'confirm_email_link.dart';
 import 'encrypted_note.dart';
 import 'google_button.dart';
 import 'or_divider.dart';
@@ -21,7 +24,10 @@ import 'remember_me_row.dart';
 
 /// The white card with the sign-in form.
 class LoginCard extends StatefulWidget {
-  const LoginCard({super.key});
+  const LoginCard({super.key, this.initialEmail = ''});
+
+  /// E.g. the email whose password was just changed.
+  final String initialEmail;
 
   @override
   State<LoginCard> createState() => _LoginCardState();
@@ -29,9 +35,14 @@ class LoginCard extends StatefulWidget {
 
 class _LoginCardState extends State<LoginCard> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
   bool _remember = false;
+
+  /// The API refused the email and password: offer a new confirmation code,
+  /// in case the account's email was never confirmed.
+  bool _offerNewCode = false;
+  bool _sendingCode = false;
 
   /// Fields are checked while typing once the partner tried to sign in.
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
@@ -63,6 +74,37 @@ class _LoginCardState extends State<LoginCard> {
     );
   }
 
+  /// Emails a new confirmation code to the typed email, then opens the
+  /// page where it is typed.
+  Future<void> _newConfirmationCode() async {
+    if (_sendingCode) return;
+    FocusScope.of(context).unfocus();
+    final email = _email.text.trim();
+    final error = Validators(t).email(email);
+    if (error != null) {
+      showToast(context, error, type: ToastificationType.error);
+      return;
+    }
+
+    setState(() => _sendingCode = true);
+    try {
+      final challengeId = await context.read<LoginCubit>().newConfirmationCode(
+        email,
+      );
+      if (!mounted) return;
+      showToast(context, t('confirmation_code_sent'));
+      await Navigator.pushNamed(
+        context,
+        Routes.confirmEmail,
+        arguments: (email: email, challengeId: challengeId),
+      );
+    } catch (e) {
+      if (mounted) showErrorToast(context, e);
+    } finally {
+      if (mounted) setState(() => _sendingCode = false);
+    }
+  }
+
   void _comingSoon() =>
       showToast(context, t('coming_soon'), type: ToastificationType.info);
 
@@ -73,7 +115,7 @@ class _LoginCardState extends State<LoginCard> {
       (LoginCubit cubit) => cubit.state is LoginLoading,
     );
 
-    return Container(
+    final card = Container(
       padding: EdgeInsets.fromLTRB(30.w, 29.h, 30.w, 30.h),
       decoration: BoxDecoration(
         color: AppColors.white,
@@ -124,8 +166,12 @@ class _LoginCardState extends State<LoginCard> {
               RememberMeRow(
                 remember: _remember,
                 onRememberChanged: (value) => setState(() => _remember = value),
-                // TODO: the API has forgot-password; add its screens.
-                onForgotPassword: _comingSoon,
+                // Takes the email already typed here.
+                onForgotPassword: () => Navigator.pushNamed(
+                  context,
+                  Routes.forgotPassword,
+                  arguments: _email.text.trim(),
+                ),
               ),
               SizedBox(height: 24.h),
               GradientButton(
@@ -133,6 +179,13 @@ class _LoginCardState extends State<LoginCard> {
                 isLoading: isLoading,
                 onPressed: _submit,
               ),
+              if (_offerNewCode) ...[
+                SizedBox(height: 16.h),
+                ConfirmEmailLink(
+                  isLoading: _sendingCode,
+                  onTap: _newConfirmationCode,
+                ),
+              ],
               SizedBox(height: 20.h),
               const BecomePartnerLink(),
               SizedBox(height: 20.h),
@@ -141,6 +194,18 @@ class _LoginCardState extends State<LoginCard> {
           ),
         ),
       ),
+    );
+
+    return BlocListener<LoginCubit, LoginState>(
+      // "Invalid credentials" is a refused field (422), like a wrong
+      // password.
+      listenWhen: (_, state) =>
+          !_offerNewCode &&
+          state is LoginFailure &&
+          state.error is ApiException &&
+          (state.error as ApiException).type == ApiErrorType.validation,
+      listener: (_, _) => setState(() => _offerNewCode = true),
+      child: card,
     );
   }
 }

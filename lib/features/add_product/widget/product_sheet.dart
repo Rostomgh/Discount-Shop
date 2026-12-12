@@ -3,35 +3,53 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../core/constant/constant.dart';
 import '../../../core/constant/theme/colors.dart';
+import '../../../core/extensions/price.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
-import '../../../shared/widgets/discount_selector.dart';
+import '../../../shared/widgets/choice_field.dart';
 import '../../../shared/widgets/field_label.dart';
 import '../../../shared/widgets/labeled_text_field.dart';
 import '../logic/add_product_cubit.dart';
 import 'quick_tags.dart';
 
 /// White panel under the camera with the product fields. Put it inside a
-/// [Form]; the discount is validated with the text fields.
+/// [Form].
 class ProductSheet extends StatelessWidget {
   const ProductSheet({
     super.key,
     required this.nameController,
-    required this.categoryController,
     required this.priceController,
+    required this.descriptionController,
+    required this.onChooseCategory,
+    required this.onAddTag,
+    this.serverErrors = const {},
+    this.onChanged,
   });
 
   final TextEditingController nameController;
-  final TextEditingController categoryController;
   final TextEditingController priceController;
+  final TextEditingController descriptionController;
+  final VoidCallback onChooseCategory;
+  final VoidCallback onAddTag;
 
-  /// "1 500,5" -> 1500.5; null if it isn't a number.
-  static double? parsePrice(String text) =>
-      double.tryParse(text.replaceAll(RegExp(r'\s'), '').replaceAll(',', '.'));
+  /// The server's errors, by field: name, price_minor, category_id,
+  /// description, tags.
+  final Map<String, String> serverErrors;
+
+  /// The partner edited [field] (its server error can go).
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     String t(String key) => AppLocalization.translateKey(context, key);
+    final categoryId = context.select(
+      (AddProductCubit c) => c.state.categoryId,
+    );
+    final categoryName = context.select(
+      (AddProductCubit c) => c.state.categoryName,
+    );
+    final tagsError = serverErrors['tags'];
 
     return Container(
       padding: EdgeInsets.fromLTRB(23.w, 12.h, 23.w, 16.h),
@@ -55,10 +73,19 @@ class ProductSheet extends StatelessWidget {
           SizedBox(height: 24.h),
           LabeledTextField(
             label: t('product_name'),
+            isRequired: true,
             hint: t('product_name_hint'),
             controller: nameController,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(
+                AppConstants.productNameMaxLength,
+              ),
+            ],
             validator: (value) =>
                 (value ?? '').trim().isEmpty ? t('field_required') : null,
+            errorText: serverErrors['name'],
+            onChanged: (_) => onChanged?.call('name'),
           ),
           SizedBox(height: 20.h),
           Row(
@@ -66,9 +93,13 @@ class ProductSheet extends StatelessWidget {
             children: [
               Expanded(
                 flex: 4,
-                child: LabeledTextField(
+                child: ChoiceField(
                   label: t('category'),
-                  controller: categoryController,
+                  hint: t('choose_category'),
+                  // Its name arrives a moment later when editing.
+                  value: categoryName ?? (categoryId == null ? null : '…'),
+                  onTap: onChooseCategory,
+                  errorText: serverErrors['category_id'],
                 ),
               ),
               SizedBox(width: 16.w),
@@ -76,72 +107,71 @@ class ProductSheet extends StatelessWidget {
                 flex: 3,
                 child: LabeledTextField(
                   label: t('price'),
+                  isRequired: true,
+                  hint: '1500',
                   controller: priceController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  textInputAction: TextInputAction.done,
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+                    LengthLimitingTextInputFormatter(12),
                   ],
                   textDirection: TextDirection.ltr,
+                  suffix: Text(
+                    t('currency'),
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   validator: (value) {
-                    final price = parsePrice(value ?? '');
-                    return price == null || price <= 0
+                    if ((value ?? '').trim().isEmpty) {
+                      return t('field_required');
+                    }
+                    final price = parseAmount(value ?? '');
+                    return price == null ||
+                            price < 0.01 ||
+                            price > AppConstants.maxAmount
                         ? t('invalid_price')
                         : null;
                   },
+                  errorText: serverErrors['price_minor'],
+                  onChanged: (_) => onChanged?.call('price_minor'),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 22.h),
-          FieldLabel(t('discount')),
-          SizedBox(height: 12.h),
-          const _DiscountField(),
+          SizedBox(height: 20.h),
+          LabeledTextField(
+            label: '${t('product_description')} (${t('optional')})',
+            hint: t('product_description_hint'),
+            controller: descriptionController,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            textCapitalization: TextCapitalization.sentences,
+            minLines: 3,
+            maxLines: 6,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(
+                AppConstants.productDescriptionMaxLength,
+              ),
+            ],
+            errorText: serverErrors['description'],
+            onChanged: (_) => onChanged?.call('description'),
+          ),
           SizedBox(height: 22.h),
           FieldLabel(t('quick_tags')),
           SizedBox(height: 12.h),
-          const QuickTags(),
-        ],
-      ),
-    );
-  }
-}
-
-/// The discount choices as a form field, so a missing discount shows an
-/// error like the text fields.
-class _DiscountField extends StatelessWidget {
-  const _DiscountField();
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<AddProductCubit>();
-    final selected = context.select((AddProductCubit c) => c.state.discount);
-
-    return FormField<int>(
-      validator: (_) => cubit.state.discount == null
-          ? AppLocalization.translateKey(context, 'discount_required')
-          : null,
-      builder: (field) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DiscountSelector(
-            discounts: AddProductCubit.discounts,
-            selected: selected,
-            onSelected: (discount) {
-              cubit.selectDiscount(discount);
-              field.didChange(discount);
-            },
-          ),
-          if (field.errorText != null)
-            Padding(
-              padding: EdgeInsets.only(top: 8.h),
-              child: Text(
-                field.errorText!,
-                style: TextStyle(color: AppColors.error, fontSize: 12.sp),
-              ),
+          QuickTags(onAddTag: onAddTag),
+          if (tagsError != null) ...[
+            SizedBox(height: 8.h),
+            Text(
+              tagsError,
+              style: TextStyle(color: AppColors.error, fontSize: 12.sp),
             ),
+          ],
         ],
       ),
     );

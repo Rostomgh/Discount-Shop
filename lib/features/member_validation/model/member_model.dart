@@ -1,42 +1,35 @@
-import 'offer_model.dart';
-
-/// A member whose card was scanned, with the offers they can use here.
+/// A member whose card was checked (POST store/cards/verify): their
+/// membership is paid. Checking doesn't use the card's code: applying a
+/// discount does.
 class MemberModel {
   const MemberModel({
-    required this.id,
+    required this.number,
     required this.name,
-    required this.status,
-    required this.points,
-    this.photoUrl,
-    this.offers = const [],
+    this.state = 'active',
+    this.expiresAt,
   });
 
   factory MemberModel.fromJson(Map<String, dynamic> json) {
+    final expiresAt = json['expires_at'];
     return MemberModel(
-      id: json['id'].toString(),
-      name: json['name'] as String,
-      status: json['status'] as String? ?? '',
-      points: (json['points'] as num?)?.toInt() ?? 0,
-      photoUrl: json['photo'] as String?,
-      offers: [
-        for (final offer in json['offers'] as List<dynamic>? ?? const [])
-          OfferModel.fromJson(offer as Map<String, dynamic>),
-      ],
+      number: json['number'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      state: json['state'] as String? ?? 'active',
+      expiresAt: expiresAt is String
+          ? DateTime.tryParse(expiresAt)?.toLocal()
+          : null,
     );
   }
 
-  final String id;
+  /// The card's 12 digits.
+  final String number;
   final String name;
 
-  /// Translation key (e.g. 'member_subscriber') or plain text.
-  final String status;
+  /// active, expiring_soon or grace (a few days after the end date).
+  final String state;
 
-  /// Points balance.
-  final int points;
-
-  /// Null shows the initials instead.
-  final String? photoUrl;
-  final List<OfferModel> offers;
+  /// When the membership ends.
+  final DateTime? expiresAt;
 
   /// "Soundous Bel" → "SB".
   String get initials => name

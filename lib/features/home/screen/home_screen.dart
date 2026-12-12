@@ -5,18 +5,26 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/constant/constant.dart';
+import '../../../core/constant/enums.dart';
 import '../../../core/constant/routes.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
+import '../../../shared/widgets/confirm_dialog.dart';
+import '../../discounts/logic/discounts_cubit.dart';
+import '../../discounts/model/discount_model.dart';
+import '../../products/model/product_model.dart';
+import '../../profile/logic/profile_cubit.dart';
 import '../logic/home_cubit.dart';
-import '../model/product_model.dart';
 import '../widget/add_product_button.dart';
 import '../widget/add_product_options.dart';
 import '../widget/home_header.dart';
+import '../widget/product_details_sheet.dart';
 import '../widget/products_section.dart';
 
-/// First tab of the navigation bar: the partner's discounted products.
+/// First tab of the navigation bar: the store's products and their
+/// discounts.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -30,18 +38,44 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    final cubit = context.read<HomeCubit>();
-    if (cubit.state is HomeInitial) cubit.loadProducts();
+    final home = context.read<HomeCubit>();
+    if (home.state is HomeInitial || home.state is HomeError) home.load();
+    final discounts = context.read<DiscountsCubit>();
+    if (discounts.state is DiscountsInitial ||
+        discounts.state is DiscountsError) {
+      discounts.load();
+    }
+    final profile = context.read<ProfileCubit>();
+    if (profile.state is ProfileInitial) profile.load();
   }
 
-  /// Camera or gallery, then the add product screen.
+  String t(String key) => AppLocalization.translateKey(context, key);
+
+  /// Pull to refresh: products, discounts, and the store if it failed.
+  Future<void> _refresh() async {
+    final profile = context.read<ProfileCubit>();
+    if (profile.state is ProfileError) profile.load();
+    try {
+      await Future.wait([
+        context.read<HomeCubit>().refresh(),
+        context.read<DiscountsCubit>().refresh(),
+      ]);
+    } catch (e) {
+      if (mounted) showErrorToast(context, e);
+    }
+  }
+
+  /// Camera or gallery, then the product form.
   Future<void> _addProduct() async {
     final source = await AddProductOptions.show(context);
     if (source == null || !mounted) return;
 
     String? imagePath;
     if (source == ImageSource.gallery) {
-      imagePath = await pickGalleryImage();
+      imagePath = await pickGalleryImage(
+        maxWidth: AppConstants.maxPictureSize,
+        maxHeight: AppConstants.maxPictureSize,
+      );
       if (imagePath == null || !mounted) return;
     }
 
@@ -50,25 +84,131 @@ class _HomeScreenState extends State<HomeScreen> {
       Routes.addProduct,
       arguments: imagePath,
     );
-    if (product == null || !mounted) return;
-    context.read<HomeCubit>().addProduct(product);
-    showToast(context, AppLocalization.translateKey(context, 'product_added'));
+    if (product != null && mounted) {
+      context.read<HomeCubit>().addProduct(product);
+    }
   }
 
-  // Hide the button while scrolling down the list, show it when going back up.
-  bool _onScroll(UserScrollNotification notification) {
-    final show = switch (notification.direction) {
-      ScrollDirection.reverse => false,
-      ScrollDirection.forward => true,
-      ScrollDirection.idle => _showAddButton,
+  /// The product's details, then what the partner chose there.
+  Future<void> _openProduct(ProductModel product, String? categoryName) async {
+    final discountsState = context.read<DiscountsCubit>().state;
+    final discounts = discountsState is DiscountsLoaded
+        ? (discountsState.discounts
+              .where((d) => d.concerns(product.id))
+              .toList()
+            // Live ones first.
+            ..sort(
+              (a, b) => b.displayStatus.index.compareTo(a.displayStatus.index),
+            ))
+        : const <DiscountModel>[];
+    final access = switch (context.read<ProfileCubit>().state) {
+      ProfileLoaded(:final access) => access,
+      _ => null,
     };
-    if (show != _showAddButton) setState(() => _showAddButton = show);
+
+    final action = await ProductDetailsSheet.show(
+      context,
+      product: product,
+      discounts: discounts,
+      categoryName: categoryName,
+      canManageProducts: access?.canManageProducts ?? false,
+      canManageOffers: access?.canManageOffers ?? false,
+    );
+    if (action == null || !mounted) return;
+
+    switch (action) {
+      case ProductAction.addDiscount:
+        // The discount list updates itself once it's saved.
+        await Navigator.pushNamed(
+          context,
+          Routes.addDiscount,
+          arguments: product,
+        );
+      case ProductAction.edit:
+        final edited = await Navigator.pushNamed<ProductModel>(
+          context,
+          Routes.addProduct,
+          arguments: product,
+        );
+        if (edited == null || !mounted) return;
+        context.read<HomeCubit>().replaceProduct(edited);
+        // The API suspends discounts that its new price makes invalid.
+        if (discounts.isNotEmpty) await _refreshDiscountsQuietly();
+      case ProductAction.archive:
+        await _archive(product, hasDiscounts: discounts.isNotEmpty);
+    }
+  }
+
+  Future<void> _archive(
+    ProductModel product, {
+    required bool hasDiscounts,
+  }) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      icon: Icons.archive_outlined,
+      title: t('archive_product_title'),
+      message: t('archive_product_message').replaceAll('{name}', product.name),
+      confirmText: t('archive_product'),
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      await context.read<HomeCubit>().archive(product);
+    } catch (e) {
+      if (mounted) showErrorToast(context, e);
+      return;
+    }
+    if (!mounted) return;
+    showToast(context, t('product_archived'));
+    // The API suspends the discounts about it.
+    if (hasDiscounts) await _refreshDiscountsQuietly();
+  }
+
+  Future<void> _refreshDiscountsQuietly() async {
+    try {
+      await context.read<DiscountsCubit>().refresh();
+    } catch (e) {
+      debugPrint('Reloading discounts failed: $e');
+    }
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    // Only the list itself, not the row of categories inside it.
+    if (notification.depth != 0) return false;
+
+    // Hide the button while scrolling down, show it when going back up.
+    if (notification is UserScrollNotification) {
+      final show = switch (notification.direction) {
+        ScrollDirection.reverse => false,
+        ScrollDirection.forward => true,
+        ScrollDirection.idle => _showAddButton,
+      };
+      if (show != _showAddButton) setState(() => _showAddButton = show);
+    }
+
+    // The next page before the end is reached.
+    if (notification.metrics.extentAfter < 400) {
+      context.read<HomeCubit>().loadMore();
+    }
     return false;
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<HomeCubit>().state;
+    final discountsState = context.watch<DiscountsCubit>().state;
+    final canAdd = switch (context.watch<ProfileCubit>().state) {
+      ProfileLoaded(:final access) => access.canManageProducts,
+      _ => false,
+    };
+
+    final live = discountsState is DiscountsLoaded
+        ? discountsState.discounts.where((d) => d.isLive).toList()
+        : const <DiscountModel>[];
+    final bestPercent = live.fold<num>(
+      0,
+      (best, d) => d.percent != null && d.percent! > best ? d.percent! : best,
+    );
 
     // White status bar icons over the blue header.
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -79,41 +219,49 @@ class _HomeScreenState extends State<HomeScreen> {
         color: AppColors.background,
         child: Stack(
           children: [
-            NotificationListener<UserScrollNotification>(
+            NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
-              child: CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: HomeHeader(
-                      products: state is HomeLoaded ? state.products : const [],
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                edgeOffset: MediaQuery.paddingOf(context).top,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: HomeHeader(
+                        products: state is HomeLoaded ? state.total : 0,
+                        liveDiscounts: live.length,
+                        bestPercent: bestPercent,
+                      ),
                     ),
-                  ),
-                  const ProductsSection(),
-                  // Room for the floating button under the last product.
-                  SliverToBoxAdapter(child: SizedBox(height: 96.h)),
-                ],
+                    ProductsSection(onProductTap: _openProduct),
+                    // Room for the floating button under the last product.
+                    SliverToBoxAdapter(child: SizedBox(height: 96.h)),
+                  ],
+                ),
               ),
             ),
-            Positioned(
-              left: 20.w,
-              right: 20.w,
-              bottom: 14.h,
-              child: Center(
-                child: AnimatedSlide(
-                  offset: _showAddButton ? Offset.zero : const Offset(0, 2),
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOut,
-                  child: AnimatedOpacity(
-                    opacity: _showAddButton ? 1 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: IgnorePointer(
-                      ignoring: !_showAddButton,
-                      child: AddProductButton(onPressed: _addProduct),
+            if (canAdd)
+              Positioned(
+                left: 20.w,
+                right: 20.w,
+                bottom: 14.h,
+                child: Center(
+                  child: AnimatedSlide(
+                    offset: _showAddButton ? Offset.zero : const Offset(0, 2),
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    child: AnimatedOpacity(
+                      opacity: _showAddButton ? 1 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: IgnorePointer(
+                        ignoring: !_showAddButton,
+                        child: AddProductButton(onPressed: _addProduct),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

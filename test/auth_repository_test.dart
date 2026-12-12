@@ -64,8 +64,10 @@ void main() {
       expect(typeOf(403), ApiErrorType.forbidden);
       expect(typeOf(404), ApiErrorType.notFound);
       expect(typeOf(429), ApiErrorType.tooManyAttempts);
+      expect(typeOf(409), ApiErrorType.conflict);
       expect(typeOf(500), ApiErrorType.server);
-      expect(typeOf(503), ApiErrorType.server);
+      // E.g. the coin price isn't set yet: the server's message says so.
+      expect(typeOf(503), ApiErrorType.unavailable);
 
       final options = RequestOptions();
       expect(
@@ -223,6 +225,107 @@ void main() {
         ),
         _apiError(ApiErrorType.noConnection),
       );
+    });
+
+    test('forgotPassword sends the email and returns the code id', () async {
+      api.answers['forgotPassword'] = apiResponse(200, {
+        'challenge_id': 'r-1',
+        'message': 'If the account exists, a code will be sent.',
+      });
+
+      expect(await repository.forgotPassword('amina@example.com'), 'r-1');
+      expect(api.sent('forgotPassword'), 'amina@example.com');
+    });
+
+    test('resetPassword sends the code with the new password', () async {
+      api.answers['verify'] = apiResponse(200, {
+        'message': 'Password reset. Please sign in again.',
+      });
+
+      await repository.resetPassword(
+        challengeId: 'r-1',
+        code: '123456',
+        password: 'newsecret1',
+        passwordConfirmation: 'newsecret1',
+      );
+
+      final sent = api.sent('verify')! as Map<String, dynamic>;
+      expect(sent['challenge_id'], 'r-1');
+      expect(sent['code'], '123456');
+      expect(sent['password'], 'newsecret1');
+      expect(sent['password_confirmation'], 'newsecret1');
+      expect(sent['device_name'], isNotEmpty);
+      // No session: the partner signs in with the new password.
+      expect(await PersistData.getAccessToken(), isNull);
+    });
+
+    test('resetPassword passes on a wrong code', () async {
+      api.answers['verify'] = validationError({
+        'code': 'The code is invalid or expired.',
+      });
+
+      await expectLater(
+        repository.resetPassword(
+          challengeId: 'r-1',
+          code: '000000',
+          password: 'newsecret1',
+          passwordConfirmation: 'newsecret1',
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.fieldErrors['code'],
+            'code error',
+            'The code is invalid or expired.',
+          ),
+        ),
+      );
+    });
+
+    test('me reads the account from the "data" object', () async {
+      api.answers['me'] = meResponse();
+
+      final user = await repository.me();
+
+      expect(user.id, 1);
+      expect(user.fullName, 'Amina Benali');
+      expect(user.initials, 'AB');
+      expect(user.email, 'amina@example.com');
+      expect(user.phone, '+213555123456');
+      expect(user.locale, 'fr');
+      expect(user.phoneVerifiedAt, isNull);
+      expect(user.emailVerifiedAt, DateTime.utc(2026, 11, 17, 17, 58, 49));
+    });
+
+    test(
+      'me keeps the name when the first and last names are missing',
+      () async {
+        api.answers['me'] = apiResponse(200, {
+          'data': {
+            'id': 7,
+            'name': 'Administrator',
+            'first_name': null,
+            'last_name': null,
+            'phone': null,
+            'phone_verified_at': null,
+            'email': 'admin@example.com',
+            'locale': 'en',
+            'email_verified_at': null,
+          },
+        });
+
+        final user = await repository.me();
+        expect(user.fullName, 'Administrator');
+        expect(user.initials, 'A');
+        expect(user.phone, isNull);
+      },
+    );
+
+    test('me reports a refused token and an unexpected body', () async {
+      api.answers['me'] = unauthenticated();
+      await expectLater(repository.me(), _apiError(ApiErrorType.unauthorized));
+
+      api.answers['me'] = apiResponse(200, {'id': 1});
+      await expectLater(repository.me(), _apiError(ApiErrorType.unknown));
     });
 
     test(

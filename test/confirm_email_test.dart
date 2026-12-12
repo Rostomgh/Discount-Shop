@@ -1,5 +1,5 @@
 import 'package:discount_shop/core/constant/routes.dart';
-import 'package:discount_shop/features/confirm_email/widget/otp_input.dart';
+import 'package:discount_shop/shared/widgets/otp_input.dart';
 import 'package:discount_shop/shared/utils/localization/app_ localization.dart';
 import 'package:discount_shop/shared/utils/persist_data.dart';
 import 'package:flutter/material.dart';

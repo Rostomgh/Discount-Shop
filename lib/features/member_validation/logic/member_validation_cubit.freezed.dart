@@ -128,12 +128,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( MemberModel member,  String? selectedOfferId)?  loaded,TResult Function()?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( MemberModel member,  List<DiscountModel> offers,  int? selectedId,  Map<int, ProductModel> products,  bool redeeming)?  loaded,TResult Function( Object error)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case MemberValidationLoading() when loading != null:
 return loading();case MemberValidationLoaded() when loaded != null:
-return loaded(_that.member,_that.selectedOfferId);case MemberValidationError() when error != null:
-return error();case _:
+return loaded(_that.member,_that.offers,_that.selectedId,_that.products,_that.redeeming);case MemberValidationError() when error != null:
+return error(_that.error);case _:
   return orElse();
 
 }
@@ -151,12 +151,12 @@ return error();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( MemberModel member,  String? selectedOfferId)  loaded,required TResult Function()  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( MemberModel member,  List<DiscountModel> offers,  int? selectedId,  Map<int, ProductModel> products,  bool redeeming)  loaded,required TResult Function( Object error)  error,}) {final _that = this;
 switch (_that) {
 case MemberValidationLoading():
 return loading();case MemberValidationLoaded():
-return loaded(_that.member,_that.selectedOfferId);case MemberValidationError():
-return error();}
+return loaded(_that.member,_that.offers,_that.selectedId,_that.products,_that.redeeming);case MemberValidationError():
+return error(_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -170,12 +170,12 @@ return error();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( MemberModel member,  String? selectedOfferId)?  loaded,TResult? Function()?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( MemberModel member,  List<DiscountModel> offers,  int? selectedId,  Map<int, ProductModel> products,  bool redeeming)?  loaded,TResult? Function( Object error)?  error,}) {final _that = this;
 switch (_that) {
 case MemberValidationLoading() when loading != null:
 return loading();case MemberValidationLoaded() when loaded != null:
-return loaded(_that.member,_that.selectedOfferId);case MemberValidationError() when error != null:
-return error();case _:
+return loaded(_that.member,_that.offers,_that.selectedId,_that.products,_that.redeeming);case MemberValidationError() when error != null:
+return error(_that.error);case _:
   return null;
 
 }
@@ -225,11 +225,27 @@ String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
 
 
 class MemberValidationLoaded with DiagnosticableTreeMixin implements MemberValidationState {
-  const MemberValidationLoaded({required this.member, this.selectedOfferId});
+  const MemberValidationLoaded({required this.member, required final  List<DiscountModel> offers, this.selectedId, final  Map<int, ProductModel> products = const <int, ProductModel>{}, this.redeeming = false}): _offers = offers,_products = products;
   
 
  final  MemberModel member;
- final  String? selectedOfferId;
+ final  List<DiscountModel> _offers;
+ List<DiscountModel> get offers {
+  if (_offers is EqualUnmodifiableListView) return _offers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_offers);
+}
+
+ final  int? selectedId;
+ final  Map<int, ProductModel> _products;
+@JsonKey() Map<int, ProductModel> get products {
+  if (_products is EqualUnmodifiableMapView) return _products;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_products);
+}
+
+/// The discount is being applied.
+@JsonKey() final  bool redeeming;
 
 /// Create a copy of MemberValidationState
 /// with the given fields replaced by the non-null parameter values.
@@ -242,21 +258,21 @@ $MemberValidationLoadedCopyWith<MemberValidationLoaded> get copyWith => _$Member
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'MemberValidationState.loaded'))
-    ..add(DiagnosticsProperty('member', member))..add(DiagnosticsProperty('selectedOfferId', selectedOfferId));
+    ..add(DiagnosticsProperty('member', member))..add(DiagnosticsProperty('offers', offers))..add(DiagnosticsProperty('selectedId', selectedId))..add(DiagnosticsProperty('products', products))..add(DiagnosticsProperty('redeeming', redeeming));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberValidationLoaded&&(identical(other.member, member) || other.member == member)&&(identical(other.selectedOfferId, selectedOfferId) || other.selectedOfferId == selectedOfferId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberValidationLoaded&&(identical(other.member, member) || other.member == member)&&const DeepCollectionEquality().equals(other._offers, _offers)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&const DeepCollectionEquality().equals(other._products, _products)&&(identical(other.redeeming, redeeming) || other.redeeming == redeeming));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,member,selectedOfferId);
+int get hashCode => Object.hash(runtimeType,member,const DeepCollectionEquality().hash(_offers),selectedId,const DeepCollectionEquality().hash(_products),redeeming);
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'MemberValidationState.loaded(member: $member, selectedOfferId: $selectedOfferId)';
+  return 'MemberValidationState.loaded(member: $member, offers: $offers, selectedId: $selectedId, products: $products, redeeming: $redeeming)';
 }
 
 
@@ -267,7 +283,7 @@ abstract mixin class $MemberValidationLoadedCopyWith<$Res> implements $MemberVal
   factory $MemberValidationLoadedCopyWith(MemberValidationLoaded value, $Res Function(MemberValidationLoaded) _then) = _$MemberValidationLoadedCopyWithImpl;
 @useResult
 $Res call({
- MemberModel member, String? selectedOfferId
+ MemberModel member, List<DiscountModel> offers, int? selectedId, Map<int, ProductModel> products, bool redeeming
 });
 
 
@@ -284,11 +300,14 @@ class _$MemberValidationLoadedCopyWithImpl<$Res>
 
 /// Create a copy of MemberValidationState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? member = null,Object? selectedOfferId = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? member = null,Object? offers = null,Object? selectedId = freezed,Object? products = null,Object? redeeming = null,}) {
   return _then(MemberValidationLoaded(
 member: null == member ? _self.member : member // ignore: cast_nullable_to_non_nullable
-as MemberModel,selectedOfferId: freezed == selectedOfferId ? _self.selectedOfferId : selectedOfferId // ignore: cast_nullable_to_non_nullable
-as String?,
+as MemberModel,offers: null == offers ? _self._offers : offers // ignore: cast_nullable_to_non_nullable
+as List<DiscountModel>,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
+as int?,products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
+as Map<int, ProductModel>,redeeming: null == redeeming ? _self.redeeming : redeeming // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -299,38 +318,71 @@ as String?,
 
 
 class MemberValidationError with DiagnosticableTreeMixin implements MemberValidationState {
-  const MemberValidationError();
+  const MemberValidationError(this.error);
   
 
+ final  Object error;
 
-
+/// Create a copy of MemberValidationState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MemberValidationErrorCopyWith<MemberValidationError> get copyWith => _$MemberValidationErrorCopyWithImpl<MemberValidationError>(this, _$identity);
 
 
 @override
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'MemberValidationState.error'))
-    ;
+    ..add(DiagnosticsProperty('error', error));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberValidationError);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberValidationError&&const DeepCollectionEquality().equals(other.error, error));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(error));
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'MemberValidationState.error()';
+  return 'MemberValidationState.error(error: $error)';
 }
 
 
 }
 
+/// @nodoc
+abstract mixin class $MemberValidationErrorCopyWith<$Res> implements $MemberValidationStateCopyWith<$Res> {
+  factory $MemberValidationErrorCopyWith(MemberValidationError value, $Res Function(MemberValidationError) _then) = _$MemberValidationErrorCopyWithImpl;
+@useResult
+$Res call({
+ Object error
+});
 
 
+
+
+}
+/// @nodoc
+class _$MemberValidationErrorCopyWithImpl<$Res>
+    implements $MemberValidationErrorCopyWith<$Res> {
+  _$MemberValidationErrorCopyWithImpl(this._self, this._then);
+
+  final MemberValidationError _self;
+  final $Res Function(MemberValidationError) _then;
+
+/// Create a copy of MemberValidationState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? error = null,}) {
+  return _then(MemberValidationError(
+null == error ? _self.error : error ,
+  ));
+}
+
+
+}
 
 // dart format on

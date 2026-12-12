@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../core/constant/constant.dart';
+import '../../../core/constant/endpointes.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
@@ -16,8 +18,9 @@ import 'capture_button.dart';
 import 'retake_button.dart';
 import 'scan_frame.dart';
 
-/// Top of the add product screen: the live camera, or the photo once it's
-/// taken or picked, with the camera buttons on top.
+/// Top of the product screen: the live camera, or the photo once it's
+/// taken or picked (or the edited product's photo), with the camera
+/// buttons on top.
 class CameraArea extends StatefulWidget {
   const CameraArea({super.key});
 
@@ -47,7 +50,7 @@ class _CameraAreaState extends State<CameraArea>
   );
 
   bool get _wantsCamera =>
-      mounted && context.read<AddProductCubit>().state.imagePath == null;
+      mounted && context.read<AddProductCubit>().state.showsCamera;
 
   @override
   void initState() {
@@ -150,12 +153,17 @@ class _CameraAreaState extends State<CameraArea>
 
   Future<void> _pickFromGallery() async {
     final cubit = context.read<AddProductCubit>();
-    final path = await pickGalleryImage();
+    final path = await pickGalleryImage(
+      maxWidth: AppConstants.maxPictureSize,
+      maxHeight: AppConstants.maxPictureSize,
+    );
     if (path != null) cubit.setImage(path);
   }
 
-  Widget _background(String? imagePath) {
+  Widget _background(AddProductState state) {
     final controller = _controller;
+    final imagePath = state.imagePath;
+    final photoUrl = state.photoUrl;
     if (imagePath != null) {
       return Image.file(
         File(imagePath),
@@ -163,6 +171,27 @@ class _CameraAreaState extends State<CameraArea>
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
+      );
+    }
+    if (!state.showsCamera && photoUrl != null) {
+      return Image.network(
+        Endpoints.mediaUrl(photoUrl),
+        key: ValueKey(photoUrl),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        loadingBuilder: (_, child, progress) => progress == null
+            ? child
+            : const Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.white,
+                  strokeWidth: 2,
+                ),
+              ),
+        errorBuilder: (_, _, _) => CameraMessage(
+          icon: Icons.broken_image_outlined,
+          text: AppLocalization.translateKey(context, 'photo_unavailable'),
+        ),
       );
     }
     if (_problem != null) {
@@ -206,13 +235,13 @@ class _CameraAreaState extends State<CameraArea>
   Widget build(BuildContext context) {
     final state = context.watch<AddProductCubit>().state;
     final cubit = context.read<AddProductCubit>();
-    final hasPhoto = state.imagePath != null;
+    final hasPhoto = !state.showsCamera;
     final showFrame = !hasPhoto && _problem == null;
 
     return BlocListener<AddProductCubit, AddProductState>(
-      listenWhen: (a, b) => a.imagePath != b.imagePath,
+      listenWhen: (a, b) => a.showsCamera != b.showsCamera,
       listener: (_, state) =>
-          state.imagePath == null ? _startCamera() : _stopCamera(),
+          state.showsCamera ? _startCamera() : _stopCamera(),
       child: Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
@@ -233,7 +262,7 @@ class _CameraAreaState extends State<CameraArea>
                   fit: StackFit.expand,
                   children: [...previous, if (current != null) current],
                 ),
-                child: _background(state.imagePath),
+                child: _background(state),
               ),
             ),
           ),

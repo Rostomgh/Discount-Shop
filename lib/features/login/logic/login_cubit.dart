@@ -32,4 +32,12 @@ class LoginCubit extends Cubit<LoginState> {
       if (!isClosed) emit(LoginState.failure(e));
     }
   }
+
+  /// Emails a new code to confirm [email] and returns the code's id, for an
+  /// account whose email was never confirmed (it can't sign in before). The
+  /// API answers the same for any other email but sends nothing, so nobody
+  /// can tell which accounts exist. Throws (usually an ApiException) if it
+  /// couldn't be asked.
+  Future<String> newConfirmationCode(String email) =>
+      _repository.resendCode(email);
 }

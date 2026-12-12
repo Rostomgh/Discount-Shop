@@ -36,12 +36,38 @@ class FakeAuthApi implements AuthApi {
       _answer('registrationCode', email);
 
   @override
+  Future<Response<dynamic>> forgotPassword(String email) =>
+      _answer('forgotPassword', email);
+
+  @override
   Future<Response<dynamic>> login(Map<String, dynamic> data) =>
       _answer('login', data);
 
   @override
+  Future<Response<dynamic>> me() => _answer('me', null);
+
+  @override
   Future<Response<dynamic>> logout(String token) => _answer('logout', token);
 }
+
+/// GET auth/me as the API answers it, for Amina Benali.
+Response<dynamic> meResponse() => apiResponse(200, {
+  'data': {
+    'id': 1,
+    'name': 'Amina Benali',
+    'first_name': 'Amina',
+    'last_name': 'Benali',
+    'phone': '+213555123456',
+    'phone_verified_at': null,
+    'email': 'amina@example.com',
+    'locale': 'fr',
+    'email_verified_at': '2026-11-17T17:58:49.000000Z',
+  },
+});
+
+/// What Laravel answers for an expired or revoked token.
+Response<dynamic> unauthenticated() =>
+    apiResponse(401, {'message': 'Unauthenticated.'});
 
 /// A response with [status] and a JSON [body], as DioHelper returns it.
 Response<dynamic> apiResponse(int status, [Object? body]) =>

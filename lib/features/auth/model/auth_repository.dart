@@ -9,6 +9,7 @@ import '../../../shared/utils/errors.dart';
 import '../../../shared/utils/persist_data.dart';
 import 'auth_api.dart';
 import 'register_model.dart';
+import 'user_model.dart';
 
 /// Creating an account, confirming it, signing in and out. Every method
 /// throws an [ApiException] when the API refuses or can't be reached.
@@ -47,6 +48,33 @@ class AuthRepository {
     return _read(body, 'challenge_id');
   }
 
+  /// Emails a code to [email] for choosing a new password, and returns its
+  /// id (needed by [resetPassword]). The API answers the same for an email
+  /// without an account, but sends no code then.
+  Future<String> forgotPassword(String email) async {
+    final body = await sendRequest(() => _api.forgotPassword(email));
+    return _read(body, 'challenge_id');
+  }
+
+  /// Sets a new password with the emailed [code]. The API then signs the
+  /// account out on every device: the partner signs in again with it.
+  Future<void> resetPassword({
+    required String challengeId,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await sendRequest(
+      () => _api.verify({
+        'challenge_id': challengeId,
+        'code': code,
+        'device_name': AppConstants.deviceName,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      }),
+    );
+  }
+
   /// Signs in. When [remember] is false, the session ends at the next app
   /// start.
   Future<void> login({
@@ -62,6 +90,17 @@ class AuthRepository {
       }),
     );
     await PersistData.saveSession(_read(body, 'token'), remember: remember);
+  }
+
+  /// The signed-in account, read with the saved token. An
+  /// [ApiErrorType.unauthorized] error means the token no longer works.
+  Future<UserModel> me() async {
+    final body = await sendRequest(_api.me);
+    final data = body['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException(ApiErrorType.unknown);
+    }
+    return UserModel.fromJson(data);
   }
 
   /// Forgets the session on this phone, then revokes its token on the

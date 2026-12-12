@@ -1,30 +1,51 @@
 import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../core/constant/constant.dart';
+
 part 'scanner_state.dart';
 part 'scanner_cubit.freezed.dart';
 
 /// The member card being checked on the scanner tab. The member and their
-/// offers are shown by the member_validation feature.
+/// discounts are shown by the member_validation feature.
 class ScannerCubit extends Cubit<ScannerState> {
   ScannerCubit() : super(const ScannerState.scanning());
 
-  /// Digits of a card number, printed under its QR code.
-  static const cardDigits = 12;
+  static final _digits = RegExp(r'^[0-9]+$');
+  // Exactly that many digits, not part of a longer number.
+  static final _cardCodeInside = RegExp(
+    '(?<![0-9])[0-9]{${AppConstants.cardCodeLength}}(?![0-9])',
+  );
 
-  /// A QR code seen by the camera, or a number typed in manual entry
-  /// ([scanned] false). Ignored while a card is already shown, since the
-  /// camera keeps sending the same code.
-  void cardFound(String code, {bool scanned = true}) {
-    final trimmed = code.trim();
-    if (state is ScannerScanning && trimmed.isNotEmpty) {
-      emit(ScannerState.found(code: trimmed, scanned: scanned));
+  /// The 20 digits of [raw] (a scanned value or typed text) when it's a
+  /// member card's code: the card number then its code of the moment.
+  /// Spaces and dashes are ignored; a value with more around it (e.g. a
+  /// link) gives its 20 digits. Null for anything else.
+  static String? cardCode(String raw) {
+    final compact = raw.replaceAll(RegExp(r'[\s-]'), '');
+    if (compact.length == AppConstants.cardCodeLength &&
+        _digits.hasMatch(compact)) {
+      return compact;
     }
+    return _cardCodeInside.firstMatch(raw)?.group(0);
+  }
+
+  /// A code seen by the camera, or digits typed in manual entry ([scanned]
+  /// false). Returns false when it isn't a member card. Ignored while a
+  /// card is already shown, since the camera keeps sending the same code.
+  bool cardFound(String raw, {bool scanned = true}) {
+    final code = cardCode(raw);
+    if (code == null) return false;
+    if (state is ScannerScanning) {
+      emit(ScannerState.found(code: code, scanned: scanned));
+    }
+    return true;
   }
 
   void scanAgain() => emit(const ScannerState.scanning());
 
-  /// "094281339901" → "0942 8133 9901". Other codes are returned unchanged.
+  /// "09428133990112345678" → "0942 8133 9901 1234 5678". Other codes are
+  /// returned unchanged.
   static String formatCode(String code) {
     if (!RegExp(r'^\d+$').hasMatch(code)) return code;
     final groups = [
