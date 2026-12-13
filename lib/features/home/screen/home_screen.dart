@@ -12,6 +12,7 @@ import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/store_setup_card.dart';
 import '../../discounts/logic/discounts_cubit.dart';
 import '../../discounts/model/discount_model.dart';
 import '../../products/model/product_model.dart';
@@ -172,6 +173,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// A step of the setup card: the store information page, at that step.
+  void _openSetupStep(String step) =>
+      Navigator.pushNamed(context, Routes.storeInformation, arguments: step);
+
   bool _onScroll(ScrollNotification notification) {
     // Only the list itself, not the row of categories inside it.
     if (notification.depth != 0) return false;
@@ -197,10 +202,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<HomeCubit>().state;
     final discountsState = context.watch<DiscountsCubit>().state;
-    final canAdd = switch (context.watch<ProfileCubit>().state) {
-      ProfileLoaded(:final access) => access.canManageProducts,
-      _ => false,
-    };
+    final profile = context.watch<ProfileCubit>().state;
+    final store = profile is ProfileLoaded ? profile : null;
+    final canAdd = store?.access.canManageProducts ?? false;
 
     final live = discountsState is DiscountsLoaded
         ? discountsState.discounts.where((d) => d.isLive).toList()
@@ -234,6 +238,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         bestPercent: bestPercent,
                       ),
                     ),
+                    // Until members can see the store, they don't see its
+                    // products and discounts either: what it misses first.
+                    if (store != null &&
+                        !store.shop.setup.isPublic &&
+                        store.shop.setup.missing.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 0),
+                          child: StoreSetupCard(
+                            setup: store.shop.setup,
+                            subtitle: t('setup_hidden_subtitle'),
+                            onStepTap: store.access.canEditProfile
+                                ? _openSetupStep
+                                : null,
+                            canAddBranch: store.access.canManageBranches,
+                            showDone: false,
+                          ),
+                        ),
+                      ),
                     ProductsSection(onProductTap: _openProduct),
                     // Room for the floating button under the last product.
                     SliverToBoxAdapter(child: SizedBox(height: 96.h)),

@@ -139,6 +139,7 @@
   "setup_title": "Terminez la configuration de votre magasin",
   "setup_subtitle": "Les membres le trouveront une fois ces étapes terminées.",
   "setup_active_branch": "Une agence active",
+  "setup_hidden_subtitle": "Les membres ne verront vos produits et vos promotions qu'une fois ces étapes terminées.",
   "section_general": "GÉNÉRAL",
   "section_contact": "CONTACT",
   "store_description": "Description",

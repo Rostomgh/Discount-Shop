@@ -182,8 +182,15 @@ class AppRouter {
       // The store and discount pages use the app-wide ProfileCubit and
       // DiscountsCubit, so their changes show on the profile tab.
       case Routes.storeInformation:
+        // The argument is a missing setup step to go to at once (from the
+        // home tab); none from the profile.
         return MaterialPageRoute(
-          builder: (_) => const StoreInformationScreen(),
+          builder: (_) => StoreInformationScreen(
+            step: switch (settings.arguments) {
+              final String step => step,
+              _ => null,
+            },
+          ),
           settings: settings,
         );
       case Routes.changeBranch:

@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../core/constant/theme/colors.dart';
-import '../../../core/extensions/bidi.dart';
-import '../../../shared/utils/localization/app_ localization.dart';
-import '../../../shared/widgets/fade_slide_in.dart';
-import '../model/shop_model.dart';
+import '../../core/constant/theme/colors.dart';
+import '../../core/extensions/bidi.dart';
+import '../../features/profile/model/shop_model.dart';
+import '../utils/localization/app_ localization.dart';
+import 'fade_slide_in.dart';
 
 /// "Finish setting up your store": the steps the API checks before members
-/// can see the store, with a progress bar that fills up.
+/// can see the store, with a progress bar that fills up. On the store
+/// information page and, until members can see the store, on the home tab.
 class StoreSetupCard extends StatelessWidget {
   const StoreSetupCard({
     super.key,
     required this.setup,
+    this.subtitle,
     this.onStepTap,
     this.canAddBranch = false,
+    this.showDone = true,
   });
 
   final ShopSetup setup;
+
+  /// Under the title: "Members will find it once these steps are done."
+  /// unless told otherwise.
+  final String? subtitle;
 
   /// Called with a missing step (e.g. "public_phone") when it's tapped;
   /// null when nothing can be changed.
@@ -25,6 +32,10 @@ class StoreSetupCard extends StatelessWidget {
 
   /// The partner manages branches: the "active branch" step can be tapped.
   final bool canAddBranch;
+
+  /// Lists the steps already done too, checked. The home tab lists only
+  /// what is left (the progress bar still counts them all).
+  final bool showDone;
 
   static const _labels = {
     'name': 'store_name',
@@ -86,7 +97,7 @@ class StoreSetupCard extends StatelessWidget {
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      t('setup_subtitle'),
+                      subtitle ?? t('setup_subtitle'),
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 13.sp,
@@ -117,14 +128,19 @@ class StoreSetupCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8.r),
               child: LinearProgressIndicator(
                 value: value,
-                minHeight: 8.h,
+                // 0 on the first frame Android can draw before the screen
+                // has a size, which the indicator refuses.
+                minHeight: 8.h > 0 ? 8.h : null,
                 color: AppColors.primary,
                 backgroundColor: AppColors.chipBackground,
               ),
             ),
           ),
           SizedBox(height: 8.h),
-          for (final (i, step) in steps.indexed)
+          for (final (i, step)
+              in steps
+                  .where((step) => showDone || setup.missing.contains(step))
+                  .indexed)
             FadeSlideIn(
               delay: Duration(milliseconds: 250 + 80 * i),
               child: _StepRow(

@@ -139,6 +139,7 @@
   "setup_title": "أكمل إعداد متجرك",
   "setup_subtitle": "سيجده الأعضاء بعد إتمام هذه الخطوات.",
   "setup_active_branch": "فرع نشط",
+  "setup_hidden_subtitle": "لن يرى الأعضاء منتجاتك وتخفيضاتك قبل إتمام هذه الخطوات.",
   "section_general": "عام",
   "section_contact": "التواصل",
   "store_description": "الوصف",

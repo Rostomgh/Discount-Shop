@@ -14,6 +14,7 @@ import '../../../shared/widgets/choice_sheet.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/store_setup_card.dart';
 import '../logic/profile_cubit.dart';
 import '../model/business_category_model.dart';
 import '../model/shop_model.dart';
@@ -21,13 +22,17 @@ import '../model/shop_update_model.dart';
 import '../widget/read_only_notice.dart';
 import '../widget/store_form.dart';
 import '../widget/store_hero.dart';
-import '../widget/store_setup_card.dart';
 
 /// The store's details (GET store/shops/{shop}), which the partner can
 /// change (PUT) along with its logo when they may manage the profile.
-/// Opened from the profile once the store is loaded.
+/// Opened from the profile once the store is loaded, or at a missing setup
+/// step from the home tab's setup card.
 class StoreInformationScreen extends StatefulWidget {
-  const StoreInformationScreen({super.key});
+  const StoreInformationScreen({super.key, this.step});
+
+  /// A missing setup step to go to at once (e.g. "public_phone"), tapped
+  /// on the home tab's setup card.
+  final String? step;
 
   @override
   State<StoreInformationScreen> createState() => _StoreInformationScreenState();
@@ -105,6 +110,14 @@ class _StoreInformationScreenState extends State<StoreInformationScreen> {
     // Rebuild so the Save button appears once something changes.
     for (final controller in _controllers) {
       controller.addListener(_onTextChanged);
+    }
+    // A step tapped on the home tab: its field, the category list or the
+    // branch pages, as if it was tapped here.
+    final step = widget.step;
+    if (step != null && _canEdit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onStepTap(step);
+      });
     }
   }
 

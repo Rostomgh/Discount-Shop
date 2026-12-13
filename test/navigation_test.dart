@@ -7,9 +7,13 @@ import 'package:discount_shop/features/navigation/logic/navigation_cubit.dart';
 import 'package:discount_shop/features/navigation/screen/navigation_screen.dart';
 import 'package:discount_shop/features/navigation/widget/nav_bar_item.dart';
 import 'package:discount_shop/features/profile/logic/profile_cubit.dart';
+import 'package:discount_shop/features/profile/screen/store_information_screen.dart';
+import 'package:discount_shop/shared/widgets/field_label.dart';
+import 'package:discount_shop/shared/widgets/labeled_text_field.dart';
 import 'package:discount_shop/shared/widgets/select_chip.dart';
 import 'package:discount_shop/logic/user_cubit/user_cubit.dart';
 import 'package:discount_shop/shared/utils/persist_data.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,5 +184,112 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  // A store just approved has no public phone or branch yet: members can't
+  // see it, nor its products and discounts, and the partner must be told.
+  group('store setup on the home tab', () {
+    const title = 'Terminez la configuration de votre magasin';
+
+    /// The phone field of the store information page.
+    Finder phoneField() => find.descendant(
+      of: find.ancestor(
+        of: find.descendant(
+          of: find.byType(FieldLabel),
+          matching: find.text('Téléphone public'),
+        ),
+        matching: find.byType(LabeledTextField),
+      ),
+      matching: find.byType(TextFormField),
+    );
+
+    testWidgets('until members can see the store, the home says what it '
+        'misses', (tester) async {
+      await open(tester);
+
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.text(
+          'Les membres ne verront vos produits et vos promotions '
+          "qu'une fois ces étapes terminées.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('2/4'), findsOneWidget);
+      expect(find.text('Téléphone public'), findsOneWidget);
+      expect(find.text('Une agence active'), findsOneWidget);
+      // Only what is left: the name is there already.
+      expect(find.text('Nom du magasin'), findsNothing);
+    });
+
+    testWidgets('a missing step opens the store information at that step', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await tester.tap(find.text('Téléphone public'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StoreInformationScreen), findsOneWidget);
+
+      // The phone field has the focus: what is typed goes in it.
+      tester.testTextInput.enterText('0555123456');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(phoneField()).controller!.text,
+        '0555123456',
+      );
+    });
+
+    testWidgets('saving the missing phone takes the card off the home', (
+      tester,
+    ) async {
+      apis.profileApi.answers['updateShop'] = shopResponse(
+        publicPhone: '+213555123456',
+        missing: [],
+      );
+      await open(tester);
+      await tester.tap(find.text('Téléphone public'));
+      await tester.pumpAndSettle();
+      tester.testTextInput.enterText('0555123456');
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('ENREGISTRER'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ENREGISTRER'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StoreInformationScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text(title), findsNothing);
+      await waitForToasts(tester);
+    });
+
+    testWidgets('once members can see the store, the home shows no setup', (
+      tester,
+    ) async {
+      apis.profileApi.answers['shop'] = shopResponse(
+        publicPhone: '+213555123456',
+        missing: [],
+      );
+      await open(tester);
+
+      expect(find.text(title), findsNothing);
+      expect(find.text('Clavier mécanique RGB'), findsOneWidget);
+    });
+
+    testWidgets('without the permission, its steps open nothing', (
+      tester,
+    ) async {
+      apis.profileApi.answers['storeContext'] = storeContextResponse(
+        owner: false,
+        permissions: ['redeem', 'view_history'],
+      );
+      await open(tester);
+
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.text('Téléphone public'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StoreInformationScreen), findsNothing);
+    });
   });
 }

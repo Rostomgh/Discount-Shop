@@ -67,7 +67,8 @@ API emailed, `ConfirmEmailCubit`),
 shows instead of the tabs while the account has no store; route `/become-partner`: the business
 application, `BecomePartnerCubit`, pops with the sent `StoreApplicationModel`; see Auth),
 `navigation` (route `/home`: the bottom nav bar and its tabs, selected tab in `NavigationCubit`),
-`home` (the first tab: the store's products, page after page, with category chips and each product's
+`home` (the first tab: while members can't see the store, its setup card first; then the store's
+products, page after page, with category chips and each product's
 discounts; `HomeCubit`), `products` (model only: `ProductsApi`, `ProductsRepository`, `ProductModel`,
 used by home, add_product, discounts and member_validation),
 `add_product` (route `/add-product`, optional argument: a gallery photo's path, or the `ProductModel`
@@ -80,7 +81,8 @@ branches compared; `StatisticsCubit`), `support` (routes `/support`: the account
 support team and their replies, `SupportCubit`; `/new-support-request`: writes one and pops with it,
 `NewSupportRequestCubit`), `scanner` (the third tab: scan a member's
 QR code or type its 20 digits, `ScannerCubit`), `profile` (the fourth tab: the store, settings and
-log out, `ProfileCubit`; routes `/store-information`, `/change-branch` and `/add-branch`, optional
+log out, `ProfileCubit`; routes `/store-information` (optional argument: a missing setup step to go to
+at once), `/change-branch` and `/add-branch`, optional
 argument: the `BranchModel` to edit),
 `staff` (route `/staff`: the people who work in the store, `StaffCubit`; `/staff-member`, optional
 argument: the `StaffModel` to change; `StaffMemberCubit`),
@@ -179,7 +181,7 @@ the share sheet. Profile → Help → "Contact support" (also on the onboarding)
   distance (only when loaded): those fields stay optional.
 - Store information page: hero (logo, name, status chip, "visible to members"), the setup card
   (`setup.missing`: name, business_category_id, public_phone, active_branch; tapping a step focuses
-  its field or opens the category list), then the form (GENERAL: name, category, description;
+  its field or opens the category list; `StoreSetupCard`, in `shared/widgets`), then the form (GENERAL: name, category, description;
   CONTACT: public phone, public email, website). Save sends `PUT store/shops/{shop}`
   (`ShopUpdateModel`: empty optional fields are sent as null, the phone normalized, "https://"
   added to the website); server errors go under their field. The category list comes from

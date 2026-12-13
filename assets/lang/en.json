@@ -139,6 +139,7 @@
   "setup_title": "Finish setting up your store",
   "setup_subtitle": "Members will find it once these steps are done.",
   "setup_active_branch": "An active branch",
+  "setup_hidden_subtitle": "Members can't see your products and discounts until these steps are done.",
   "section_general": "GENERAL",
   "section_contact": "CONTACT",
   "store_description": "Description",
