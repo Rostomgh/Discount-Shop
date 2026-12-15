@@ -1001,6 +1001,62 @@ void main() {
       await waitForToasts(tester);
     });
 
+    testWidgets('changing what an approved discount gives asks first', (
+      tester,
+    ) async {
+      apis.discountsApi.answers['updateOffer'] = dataResponse(
+        offerJson(value: 2000, status: 'pending', version: 2),
+      );
+      await _openProfile(tester, apis);
+      await _tap(tester, find.text('Gérer les promotions'));
+      await _tap(tester, find.text('Rentrée scolaire'));
+
+      await _enter(tester, _field('Pourcentage *'), '20');
+      await save(tester);
+      expect(find.text('La renvoyer en vérification ?'), findsOneWidget);
+
+      // Cancelling sends nothing.
+      await tester.tap(find.byType(OutlinedButton));
+      await tester.pumpAndSettle();
+      expect(apis.discountsApi.count('updateOffer'), 0);
+
+      await save(tester);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+
+      final sent =
+          apis.discountsApi.sent('updateOffer')!
+              as ({int id, Map<String, dynamic> data});
+      expect(sent.data['value'], 2000);
+      expect(
+        find.text('Promotion envoyée : notre équipe va bientôt la vérifier'),
+        findsOneWidget,
+      );
+      await waitForToasts(tester);
+    });
+
+    test('only changes to what members get need a new review', () {
+      final old = DiscountModel.fromJson(offerJson());
+      DiscountInputModel input({
+        String title = 'Rentrée scolaire',
+        int value = 1500,
+        bool coupon = false,
+      }) => DiscountInputModel(
+        title: title,
+        conditions: old.conditions,
+        type: old.type,
+        value: value,
+        couponRequired: coupon,
+        startsAt: old.startsAt,
+        endsAt: old.endsAt.add(const Duration(days: 7)),
+        branchIds: const [1, 2],
+      );
+
+      expect(input(title: 'Autre titre').changesBenefitOf(old), isFalse);
+      expect(input(value: 2000).changesBenefitOf(old), isTrue);
+      expect(input(coupon: true).changesBenefitOf(old), isTrue);
+    });
+
     testWidgets('add discount checks the fields, then sends it', (
       tester,
     ) async {

@@ -502,5 +502,8 @@
   "support_reply": "Réponse de l'équipe",
   "coin_cost_is": "Coût en pièces : {coins}",
   "coin_cost_unset": "Coût en pièces fixé à la validation",
-  "coin_cost_changed": "Le coût en pièces de cette promotion vient de changer. Vérifiez-le et appliquez à nouveau."
+  "coin_cost_changed": "Le coût en pièces de cette promotion vient de changer. Vérifiez-le et appliquez à nouveau.",
+  "discount_back_to_review_title": "La renvoyer en vérification ?",
+  "discount_back_to_review_message": "Cette modification change ce que reçoivent les membres. Ils ne pourront plus utiliser la promotion avant que notre équipe la valide à nouveau et fixe son coût en pièces.",
+  "discount_approved_notice": "Modifier ce que reçoivent les membres (valeur, minimum, plafond, produit, quantités ou code) renvoie la promotion en vérification. Les autres modifications s'appliquent tout de suite."
 }

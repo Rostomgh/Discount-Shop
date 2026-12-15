@@ -502,5 +502,8 @@
   "support_reply": "The team's reply",
   "coin_cost_is": "Coin cost: {coins}",
   "coin_cost_unset": "Coin cost set when approved",
-  "coin_cost_changed": "The coin cost of this discount has just changed. Check it and apply again."
+  "coin_cost_changed": "The coin cost of this discount has just changed. Check it and apply again.",
+  "discount_back_to_review_title": "Send it back for review?",
+  "discount_back_to_review_message": "This changes what members get. Members can't use the discount until our team approves it again and sets its coin cost.",
+  "discount_approved_notice": "Changing what members get (value, minimum, cap, product, quantities or coupon) sends the discount back for review. Other changes apply at once."
 }

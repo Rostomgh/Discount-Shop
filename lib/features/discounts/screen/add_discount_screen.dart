@@ -14,6 +14,7 @@ import '../../../shared/utils/localization/app_ localization.dart';
 import '../../../shared/widgets/choice_field.dart';
 import '../../../shared/widgets/choice_sheet.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
+import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/field_label.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/info_notice.dart';
@@ -336,10 +337,23 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
       return;
     }
 
+    final input = _input(branchIds);
+    final edited = _edited;
+    if (edited != null && edited.isApproved && input.changesBenefitOf(edited)) {
+      final confirmed = await ConfirmDialog.show(
+        context,
+        icon: Icons.hourglass_top_rounded,
+        title: t('discount_back_to_review_title'),
+        message: t('discount_back_to_review_message'),
+        confirmText: t('save_changes'),
+      );
+      if (!confirmed || !mounted) return;
+    }
+
     setState(() => _saving = true);
     try {
       final saved = await context.read<DiscountsCubit>().save(
-        _input(branchIds),
+        input,
         discount: _edited,
       );
       if (!mounted) return;
@@ -378,8 +392,13 @@ class _AddDiscountScreenState extends State<AddDiscountScreen> {
         (_productId == null ? null : '${t('product')} #$_productId');
 
     final sections = <Widget>[
-      if (_edited == null || !_edited!.isApproved)
-        InfoNotice(text: t('discount_review_notice')),
+      InfoNotice(
+        text: t(
+          _edited?.isApproved ?? false
+              ? 'discount_approved_notice'
+              : 'discount_review_notice',
+        ),
+      ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

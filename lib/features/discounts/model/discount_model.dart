@@ -335,6 +335,27 @@ class DiscountInputModel {
   /// See [DiscountModel.keptRules].
   final Map<String, dynamic> rules;
 
+  /// Saving this over the approved discount [old] sends it back for review
+  /// and clears its coin cost, as the API does when what members get
+  /// changes: its type, value, minimum, cap, product, quantities or coupon
+  /// requirement (or, for a descriptive one, its text). Other changes go
+  /// live at once.
+  bool changesBenefitOf(DiscountModel old) {
+    if (type != old.type ||
+        couponRequired != old.couponRequired ||
+        minimumMinor != old.minimumMinor) {
+      return true;
+    }
+    if (type == DiscountType.descriptive) {
+      return title != old.title || conditions != old.conditions;
+    }
+    if (capMinor != old.capMinor) return true;
+    if (type != DiscountType.buyGet && value != old.value) return true;
+    if (type.needsProduct && productId != old.productId) return true;
+    return type == DiscountType.buyGet &&
+        (buyQuantity != old.buyQuantity || freeQuantity != old.freeQuantity);
+  }
+
   /// Only the fields the type allows: the API refuses the others.
   Map<String, dynamic> toJson() => {
     ...rules,
