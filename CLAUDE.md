@@ -235,6 +235,13 @@ the share sheet. Profile → Help → "Contact support" (also on the onboarding)
   (`isLive`) when approved, not paused, and within its dates and schedule. A new discount applies to
   every active branch unless the partner chooses. Its `input_mode` (purchase_total, items or manual)
   says what the purchase form asks when it's applied.
+- Coin cost: an administrator sets each discount's `coin_cost` (coins taken from the member per
+  use) when approving it (`CoinCostLabel` shows it). A change to what members get (type, value,
+  minimum, cap, product, quantities, coupon requirement, a descriptive one's text:
+  `DiscountInputModel.changesBenefitOf`) clears it and sends the discount back for review, so the
+  form asks first. Without a cost a discount can't be applied (`usableAt`). Redemptions send
+  `expected_coin_cost`; a 409 means it changed: `MemberValidationCubit` reloads the discounts.
+  The member needs enough coins in the current period (422 otherwise); cancelling gives them back.
 - Coupon codes, for discounts with `coupon_required`: `GET .../offers/{offer}/coupons`,
   `POST .../offers/{offer}/coupon-batches` (random codes, or one code the partner chooses, each
   usable N times; sent with an idempotency key, reused when the same request is sent again) and
