@@ -48,12 +48,14 @@ class MemberValidationRepository {
 
   /// Applies [offerId] to the member's purchase. A retry with the same
   /// [idempotencyKey] returns the first result instead of applying it
-  /// twice.
+  /// twice. With [expectedCoinCost] (the coin cost the partner saw), the
+  /// API refuses with a 409 when an administrator has changed it since.
   Future<RedemptionModel> redeem({
     required String idempotencyKey,
     required String cardCode,
     required int offerId,
     required RedemptionInputModel input,
+    int? expectedCoinCost,
   }) async {
     final branchId = await _store.branchId();
     final body = await sendRequest(
@@ -62,6 +64,7 @@ class MemberValidationRepository {
         'branch_id': branchId,
         'card_code': cardCode,
         'offer_id': offerId,
+        'expected_coin_cost': ?expectedCoinCost,
         ...input.toJson(),
       }),
     );

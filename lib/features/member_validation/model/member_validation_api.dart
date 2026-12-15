@@ -22,7 +22,8 @@ class MemberValidationApi {
   /// Applies an offer: [data] has idempotency_key, branch_id, card_code,
   /// offer_id, and purchase_minor or items, and coupon_code when needed.
   /// 201: {"data": {the redemption, with its "lines"}}; 422 with the reason
-  /// it can't be applied; 503 when the member's coin price isn't set.
+  /// it can't be applied (e.g. the member hasn't enough coins); 409 when
+  /// "expected_coin_cost" isn't the discount's coin cost any more.
   Future<Response<dynamic>> redeem(Map<String, dynamic> data) =>
       DioHelper.postData(url: Endpoints.redemptions, data: data);
 }

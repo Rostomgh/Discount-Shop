@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../shared/utils/errors.dart';
 import '../../../shared/utils/functions.dart';
 import '../../discounts/model/discount_model.dart';
 import '../../history/model/redemption_model.dart';
@@ -83,8 +84,11 @@ class MemberValidationCubit extends Cubit<MemberValidationState> {
     }
   }
 
-  /// Applies [offer] to the purchase [input]. Throws (usually an
-  /// ApiException with the reason) if the API refuses.
+  /// Applies [offer] to the purchase [input], for the coin cost the partner
+  /// sees. Throws (usually an ApiException with the reason) if the API
+  /// refuses. A conflict means an administrator changed the coin cost (or
+  /// sent the discount back for review): the discounts are reloaded, so
+  /// the partner sees the new cost before applying it again.
   Future<RedemptionModel> redeem(
     DiscountModel offer,
     RedemptionInputModel input,
@@ -93,7 +97,7 @@ class MemberValidationCubit extends Cubit<MemberValidationState> {
     if (loaded is! MemberValidationLoaded || loaded.redeeming) {
       throw StateError('Nothing to apply now');
     }
-    final fingerprint = '${offer.id}:${input.fingerprint}';
+    final fingerprint = '${offer.id}:${offer.coinCost}:${input.fingerprint}';
     if (fingerprint != _sentFingerprint) {
       _sentFingerprint = fingerprint;
       _sentKey = newIdempotencyKey();
@@ -105,11 +109,31 @@ class MemberValidationCubit extends Cubit<MemberValidationState> {
         cardCode: code,
         offerId: offer.id,
         input: input,
+        expectedCoinCost: offer.coinCost,
       );
+    } on ApiException catch (e) {
+      if (e.type == ApiErrorType.conflict) await _reloadOffers();
+      rethrow;
     } finally {
       if (state case MemberValidationLoaded current when !isClosed) {
         emit(current.copyWith(redeeming: false));
       }
+    }
+  }
+
+  /// Loads the discounts again, keeping the picked one if it can still be
+  /// used. Failures keep the ones shown.
+  Future<void> _reloadOffers() async {
+    try {
+      final offers = await _repository.usableDiscounts();
+      if (state case MemberValidationLoaded current when !isClosed) {
+        final selectedId = offers.any((o) => o.id == current.selectedId)
+            ? current.selectedId
+            : null;
+        emit(current.copyWith(offers: offers, selectedId: selectedId));
+      }
+    } catch (e) {
+      debugPrint('Reloading the discounts failed: $e');
     }
   }
 }

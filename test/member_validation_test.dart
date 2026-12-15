@@ -156,6 +156,7 @@ void main() {
         'branch_id': 1,
         'card_code': cardCode,
         'offer_id': 1,
+        'expected_coin_cost': 50,
         'purchase_minor': 250000,
       });
       expect(first['idempotency_key'], matches(RegExp(r'^[0-9a-f-]{36}$')));
@@ -358,6 +359,7 @@ void main() {
       expect(find.text('Rentrée scolaire'), findsOneWidget);
       expect(find.text('Souris à prix réduit'), findsOneWidget);
       expect(find.text('Black Friday'), findsNothing);
+      expect(find.textContaining('Coût en pièces : '), findsNWidgets(2));
 
       await tester.tap(find.text('Rentrée scolaire'));
       await tester.pumpAndSettle();
@@ -372,6 +374,7 @@ void main() {
 
       final sent = apis.memberApi.sent('redeem')! as Map<String, dynamic>;
       expect(sent['offer_id'], 1);
+      expect(sent['expected_coin_cost'], 50);
       expect(sent['purchase_minor'], 250000);
       expect(find.text('Promotion appliquée'), findsOneWidget);
 
@@ -475,6 +478,61 @@ void main() {
 
       expect(find.text('Aucune promotion à appliquer ici'), findsOneWidget);
       expect(find.text('APPLIQUER LA PROMOTION'), findsNothing);
+    });
+
+    testWidgets('a changed coin cost is shown before applying again', (
+      tester,
+    ) async {
+      apis.memberApi.answers['redeem'] = apiResponse(409, {
+        'message': 'Le nombre de points requis a changé.',
+      });
+      await open(tester);
+      await tester.tap(find.text('Rentrée scolaire'));
+      await tester.pumpAndSettle();
+      final amount = find.byType(TextFormField).first;
+      await tester.ensureVisible(amount);
+      await tester.enterText(amount, '2500');
+      await tester.pumpAndSettle();
+
+      // An administrator set a new cost meanwhile.
+      apis.discountsApi.answers['offers'] = offersResponse([
+        offerJson(coinCost: 80, version: 2),
+      ]);
+      await tester.tap(find.text('APPLIQUER LA PROMOTION'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Le coût en pièces de cette promotion vient de changer. '
+          'Vérifiez-le et appliquez à nouveau.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('80'), findsOneWidget);
+      expect(find.byType(MemberValidationScreen), findsOneWidget);
+
+      // The next try sends the new cost, with a new key.
+      final first = apis.memberApi.sent('redeem')! as Map<String, dynamic>;
+      apis.memberApi.answers['redeem'] = dataResponse(
+        redemptionJson(),
+        status: 201,
+      );
+      await tester.tap(find.text('APPLIQUER LA PROMOTION'));
+      await tester.pumpAndSettle();
+      final second = apis.memberApi.sent('redeem')! as Map<String, dynamic>;
+      expect(second['expected_coin_cost'], 80);
+      expect(second['idempotency_key'], isNot(first['idempotency_key']));
+      await waitForToasts(tester);
+    });
+
+    testWidgets('a discount without a coin cost is left out', (tester) async {
+      // The API refuses to apply it until an administrator sets one.
+      apis.discountsApi.answers['offers'] = offersResponse([
+        offerJson(coinCost: null),
+      ]);
+      await open(tester);
+
+      expect(find.text('Aucune promotion à appliquer ici'), findsOneWidget);
     });
   });
 }

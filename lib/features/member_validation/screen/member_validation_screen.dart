@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:toastification/toastification.dart';
 
 import '../../../core/constant/theme/colors.dart';
 import '../../../core/extensions/price.dart';
@@ -120,6 +121,16 @@ class _MemberValidationScreenState extends State<MemberValidationScreen> {
           };
           _autovalidateMode = AutovalidateMode.onUserInteraction;
         });
+      }
+      if (e is ApiException && e.type == ApiErrorType.conflict) {
+        // The discounts were reloaded with the new coin cost.
+        showToast(
+          context,
+          AppLocalization.translateKey(context, 'coin_cost_changed'),
+          type: ToastificationType.warning,
+          duration: const Duration(seconds: 5),
+        );
+        return;
       }
       showErrorToast(context, e);
     }
