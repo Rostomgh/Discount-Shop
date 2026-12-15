@@ -499,5 +499,8 @@
   "support_request_sent": "تم إرسال الرسالة",
   "support_status_open": "بانتظار الرد",
   "support_status_resolved": "تم الرد",
-  "support_reply": "رد الفريق"
+  "support_reply": "رد الفريق",
+  "coin_cost_is": "التكلفة بالعملات: {coins}",
+  "coin_cost_unset": "تُحدَّد التكلفة بالعملات عند قبول الخصم",
+  "coin_cost_changed": "تغيّرت للتو التكلفة بالعملات لهذا الخصم. تحقّق منها ثم طبّقه من جديد."
 }

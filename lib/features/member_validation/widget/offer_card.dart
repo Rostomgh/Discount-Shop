@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../core/extensions/price.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
+import '../../../shared/widgets/coin_cost_label.dart';
 import '../../discounts/model/discount_model.dart';
 
 /// One discount the partner can apply: what it gives, its title, its
@@ -130,6 +131,8 @@ class OfferCard extends StatelessWidget {
                             ),
                           ),
                         ],
+                        SizedBox(height: 4.h),
+                        CoinCostLabel(coins: offer.coinCost),
                         if (offer.couponRequired) ...[
                           SizedBox(height: 4.h),
                           Row(

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constant/enums.dart';
 import '../../../core/constant/theme/colors.dart';
 import '../../../shared/utils/localization/app_ localization.dart';
+import '../../../shared/widgets/coin_cost_label.dart';
 import '../model/discount_model.dart';
 import 'discount_status_chip.dart';
 import 'discount_value_box.dart';
@@ -116,6 +117,12 @@ class DiscountCard extends StatelessWidget {
                           ],
                           SizedBox(height: 8.h),
                           DiscountStatusChip(status: status),
+                          // Rejected and suspended ones have no cost.
+                          if (discount.isApproved ||
+                              discount.status == 'pending') ...[
+                            SizedBox(height: 6.h),
+                            CoinCostLabel(coins: discount.coinCost),
+                          ],
                         ],
                       ),
                     ),

@@ -499,5 +499,8 @@
   "support_request_sent": "Message envoyé",
   "support_status_open": "En attente de réponse",
   "support_status_resolved": "Répondu",
-  "support_reply": "Réponse de l'équipe"
+  "support_reply": "Réponse de l'équipe",
+  "coin_cost_is": "Coût en pièces : {coins}",
+  "coin_cost_unset": "Coût en pièces fixé à la validation",
+  "coin_cost_changed": "Le coût en pièces de cette promotion vient de changer. Vérifiez-le et appliquez à nouveau."
 }

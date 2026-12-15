@@ -950,6 +950,9 @@ void main() {
       expect(find.text('Souris à prix réduit'), findsOneWidget);
       expect(find.text('Black Friday'), findsOneWidget);
       expect(find.text('En attente de validation'), findsOneWidget);
+      // The administrator's coin cost, or when it will come.
+      expect(find.textContaining('Coût en pièces : '), findsNWidgets(2));
+      expect(find.text('Coût en pièces fixé à la validation'), findsOneWidget);
 
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();

@@ -88,6 +88,9 @@ Map<String, dynamic> offerJson({
   List<int> branchIds = const [1],
   String status = 'approved',
   String? reviewReason,
+
+  /// Only approved offers have one, as in the API.
+  int? coinCost = 50,
   int version = 1,
   DateTime? pausedAt,
   DateTime? startsAt,
@@ -103,7 +106,7 @@ Map<String, dynamic> offerJson({
     'type': type,
     'value': value,
     'coupon_required': couponRequired,
-    'coin_cost': 1,
+    'coin_cost': status == 'approved' ? coinCost : null,
     'minimum_minor': minimumMinor,
     'cap_minor': capMinor,
     'timezone': 'Africa/Algiers',

@@ -27,6 +27,7 @@ class DiscountModel {
     this.branchIds = const [],
     this.status = 'pending',
     this.reviewReason,
+    this.coinCost,
     this.version = 1,
     this.pausedAt,
     this.withinSchedule = true,
@@ -68,6 +69,7 @@ class DiscountModel {
       branchIds: _branchIds(json),
       status: json['status'] as String? ?? 'pending',
       reviewReason: json['review_reason'] as String?,
+      coinCost: number('coin_cost'),
       version: number('version') ?? 1,
       pausedAt: pausedAt is String ? DateTime.tryParse(pausedAt) : null,
       withinSchedule: json['within_schedule'] != false,
@@ -133,6 +135,11 @@ class DiscountModel {
   /// Why an administrator rejected or suspended it.
   final String? reviewReason;
 
+  /// The coins taken from the member each time it is applied, set by an
+  /// administrator when approving it; null until then. A change to what it
+  /// gives clears it and sends it back for review.
+  final int? coinCost;
+
   /// Sent back with a change, so changes made elsewhere aren't overwritten.
   final int version;
 
@@ -171,8 +178,12 @@ class DiscountModel {
             : null);
 
   /// Members may use it in the branch [branchId] right now.
+  /// The API refuses it without a coin cost.
   bool usableAt(int branchId) =>
-      isLive && withinSchedule && branchIds.contains(branchId);
+      isLive &&
+      withinSchedule &&
+      coinCost != null &&
+      branchIds.contains(branchId);
 
   /// It is about the product [productId] (alone, or in a bundle).
   bool concerns(int productId) =>
@@ -256,6 +267,7 @@ class DiscountModel {
         branchIds: branchIds,
         status: status,
         reviewReason: reviewReason,
+        coinCost: coinCost,
         version: version ?? this.version,
         pausedAt: pausedAt == null ? this.pausedAt : pausedAt(),
         withinSchedule: withinSchedule,

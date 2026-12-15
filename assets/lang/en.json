@@ -499,5 +499,8 @@
   "support_request_sent": "Message sent",
   "support_status_open": "Waiting for a reply",
   "support_status_resolved": "Answered",
-  "support_reply": "The team's reply"
+  "support_reply": "The team's reply",
+  "coin_cost_is": "Coin cost: {coins}",
+  "coin_cost_unset": "Coin cost set when approved",
+  "coin_cost_changed": "The coin cost of this discount has just changed. Check it and apply again."
 }
